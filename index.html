@@ -549,7 +549,7 @@ banco.ref('corridas').on('value', foto => {
         <button class="aceitar" onclick="mudarStatus('${id}','finalizada')">Finalizar corrida</button>`;
     }
     lista.appendChild(div);
-    if (c.status === 'aceita' || c.status === 'chegou') escutarChat(id);
+        if (c.status === 'aceita' || c.status === 'chegou') escutarChat(id);
     if (c.status === 'chegou') {
       desenharEstrelas(document.getElementById('estrelas-' + id), n => notasPassageiro[id] = n);
     }
