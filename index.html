@@ -80,6 +80,8 @@ a.botao{display:block;text-align:center;padding:14px;font-size:17px;background:#
 .ganhos{display:flex;gap:10px}
 .ganhos div{flex:1;background:#e8f7ee;border-radius:12px;padding:12px;text-align:center}
 .ganhos b{font-size:20px;display:block}
+.historicoBox{display:none}
+.btnHistorico{background:#eef1f4;color:#17202a}
 label{font-size:14px;font-weight:bold;color:#555}
 </style>
 </head>
@@ -169,8 +171,10 @@ label{font-size:14px;font-weight:bold;color:#555}
 <button class="aceitar" onclick="enviarNotaMotorista()">Enviar avaliação</button>
 </div>
 <button id="btnCancelar" onclick="cancelar()">Cancelar corrida</button>
-<h2>🧾 Minhas corridas</h2>
+<button class="btnHistorico" onclick="alternarHistorico('boxHistoricoPassageiro',this)">🧾 Ver meu histórico</button>
+<div class="historicoBox" id="boxHistoricoPassageiro">
 <div id="historicoPassageiro"><p style="color:#666">Nenhuma corrida ainda.</p></div>
+</div>
 </div>
 <div id="mapa"></div>
 </div>
@@ -185,8 +189,10 @@ label{font-size:14px;font-weight:bold;color:#555}
 <div>Hoje<b id="ganhoHoje">R$ 0,00</b></div>
 <div>Semana<b id="ganhoSemana">R$ 0,00</b></div>
 </div>
-<h2>🧾 Corridas feitas</h2>
+<button class="btnHistorico" style="margin-top:12px" onclick="alternarHistorico('boxHistoricoMotorista',this)">🧾 Ver corridas feitas</button>
+<div class="historicoBox" id="boxHistoricoMotorista">
 <div id="historicoMotorista"><p style="color:#666">Nenhuma corrida ainda.</p></div>
+</div>
 </div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -928,6 +934,12 @@ if(s==='aceita')return 'A caminho do passageiro';
 if(s==='chegou')return 'Chegou no embarque';
 if(s==='em_viagem')return 'Em viagem pro destino';
 return s;
+}
+function alternarHistorico(id,botao){
+let caixa=document.getElementById(id);
+let aberto=caixa.style.display==='block';
+caixa.style.display=aberto?'none':'block';
+botao.textContent=aberto?botao.textContent.replace('Ocultar','Ver'):botao.textContent.replace('Ver','Ocultar');
 }
 function renderHistoricos(todas){
 if(!perfil)return;
