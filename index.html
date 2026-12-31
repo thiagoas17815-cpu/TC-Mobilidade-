@@ -428,4 +428,26 @@ banco.ref('corridas').on('value', foto => {
       <p class="valor">${c.km} km - R$ ${String(c.valor).replace('.', ',')}</p>
       <p><b>Status:</b> ${c.status}</p>`;
     if (c.status === 'procurando') {
-      div.innerHTML += `<bu
+      div.innerHTML += `<button class="aceitar" onclick="mudarStatus('${id}','aceita')">Aceitar corrida</button>
+        <button class="recusar" onclick="mudarStatus('${id}','recusada')">Recusar</button>`;
+    }
+    if (c.status === 'aceita') {
+      div.innerHTML += `<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.origemLat},${c.origemLon}">Ir buscar passageiro</a>
+        <button class="azul" onclick="mudarStatus('${id}','chegou')">Cheguei no local</button>`;
+    }
+    if (c.status === 'chegou') {
+      div.innerHTML += `<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.destinoLat},${c.destinoLon}">Levar ao destino</a>
+        <p style="text-align:center;"><b>Avalie o passageiro</b></p>
+        <div class="estrelas" style="text-align:center;" id="estrelas-${id}"></div>
+        <button class="aceitar" onclick="mudarStatus('${id}','finalizada')">Finalizar corrida</button>`;
+    }
+    lista.appendChild(div);
+    if (c.status === 'chegou') {
+      desenharEstrelas(document.getElementById('estrelas-' + id), n => notasPassageiro[id] = n);
+    }
+  });
+  document.getElementById('vazio').style.display = temCorrida ? 'none' : 'block';
+});
+</script>
+</body>
+</html>
