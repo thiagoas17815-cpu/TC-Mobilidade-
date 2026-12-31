@@ -91,6 +91,9 @@ a.botao{display:block;text-align:center;padding:14px;font-size:17px;background:#
 label{font-size:14px;font-weight:bold;color:#555}
 .check{display:flex;align-items:center;gap:10px;background:#eef1f4;border-radius:10px;padding:12px;margin-bottom:10px;font-size:15px;font-weight:bold}
 .check input{width:auto;margin:0;transform:scale(1.4)}
+.saldoBox{background:#0b3d2e;color:#fff;border-radius:14px;padding:16px;text-align:center;margin-bottom:12px}
+.saldoBox b{font-size:30px;display:block}
+.saldoBox.negativo{background:#dc3545}
 </style>
 </head>
 <body>
@@ -119,7 +122,7 @@ label{font-size:14px;font-weight:bold;color:#555}
 <input id="cadPlaca" placeholder="Placa (ex: ABC1D23)">
 <input id="cadModelo" placeholder="Modelo (ex: HB20)">
 <input id="cadCor" placeholder="Cor (ex: Prata)">
-<input id="cadPix" placeholder="Sua chave Pix">
+<input id="cadPix" placeholder="Sua chave Pix (pra receber saque)">
 <input id="cadSenhaAtual" placeholder="Senha atual (só pra trocar)" type="password" inputmode="numeric">
 <input id="cadSenha" placeholder="Nova senha (mín. 4 números)" type="password" inputmode="numeric">
 <input id="cadSenha2" placeholder="Repita a nova senha" type="password" inputmode="numeric">
@@ -173,8 +176,8 @@ label{font-size:14px;font-weight:bold;color:#555}
 <button onclick="salvarEndereco('trabalho')">Salvar como Trabalho</button>
 </div>
 <select id="pagamento" onchange="mostrarPagamento()">
-<option value="pix">💸 Pagar no Pix</option>
-<option value="dinheiro">💵 Pagar em dinheiro</option>
+<option value="pix">💸 Pix adiantado (paga antes)</option>
+<option value="dinheiro">💵 Dinheiro (paga pro motorista)</option>
 </select>
 <input id="trocoPara" placeholder="Troco pra quanto? (ex: 50)" type="number" inputmode="decimal" style="display:none">
 <label>📅 Agendar pra depois (opcional)</label>
@@ -223,7 +226,14 @@ label{font-size:14px;font-weight:bold;color:#555}
 <p id="vazio">Nenhuma corrida no momento. Deixa essa tela aberta.</p>
 <div id="lista"></div>
 <div class="painel">
-<h2 style="margin-top:0">💰 Meus ganhos (já sem os 20% do app)</h2>
+<h2 style="margin-top:0">👛 Minha carteira TC</h2>
+<div class="saldoBox" id="saldoBox">
+Saldo disponível
+<b id="saldoCarteira">R$ 0,00</b>
+<small id="saldoAviso">Corrida no Pix adiantado cai aqui. Corrida em dinheiro desconta os 20% daqui.</small>
+</div>
+<button class="aceitar" onclick="solicitarSaque()">💸 Solicitar saque (taxa de R$ 3,00)</button>
+<h2>💰 Meus ganhos (já sem os 20% do app)</h2>
 <div class="ganhos">
 <div>Hoje<b id="ganhoHoje">R$ 0,00</b></div>
 <div>Semana<b id="ganhoSemana">R$ 0,00</b></div>
@@ -236,6 +246,17 @@ label{font-size:14px;font-weight:bold;color:#555}
 </div>
 <div id="telaAdmin">
 <h1>📊 Painel TC</h1>
+<div class="painel">
+<h2 style="margin-top:0">💸 Tua chave Pix (receber adiantado)</h2>
+<input id="admPix" placeholder="Tua chave Pix">
+<button class="aceitar" onclick="salvarPixAdmin()">Salvar chave Pix</button>
+<h2>⏳ Pagamentos esperando confirmação</h2>
+<div id="admPagamentos"><p style="color:#666">Nenhum pagamento esperando.</p></div>
+<h2>🏧 Pedidos de saque</h2>
+<div id="admSaques"><p style="color:#666">Nenhum saque pedido.</p></div>
+<h2>👛 Carteiras dos motoristas</h2>
+<div id="admCarteiras"><p style="color:#666">Nenhuma carteira ainda.</p></div>
+</div>
 <div class="painel">
 <div class="ganhos">
 <div>Corridas hoje<b id="admCorridasHoje">0</b></div>
@@ -298,6 +319,7 @@ let fotoTemp = perfil ? perfil.foto : '';
 let categoriaSelecionada='Carro Econômico';
 let todasCorridasGlobal=[],todasComId=[],corridasPorId={},qtdOnlineGlobal=0,marcadoresOnline=[];
 let minhaPosicaoCache=null,ultimaPosicaoEm=0;
+let pixAdminGlobal='',saldoAtual=0,saquesPorId={};
 function selecionarCategoria(cat){
 categoriaSelecionada=cat;
 document.getElementById('catMoto').className='categoria'+(cat==='Moto'?' selecionada':'');
@@ -428,6 +450,44 @@ localStorage.setItem('motoristaOnline','nao');
 atualizarBotaoOnline();
 atualizarPresenca();
 }
+let carteiraEscutada='';
+function escutarCarteira(){
+if(!perfil||!perfil.cpf)return;
+let chave=chaveMotorista(perfil.cpf);
+if(carteiraEscutada===chave)return;
+carteiraEscutada=chave;
+banco.ref('carteiras/'+chave).on('value',function(foto){
+let dados=foto.val()||{};
+saldoAtual=Number(dados.saldo||0);
+document.getElementById('saldoCarteira').textContent=dinheiro(saldoAtual);
+let box=document.getElementById('saldoBox');
+box.className='saldoBox'+(saldoAtual<0?' negativo':'');
+document.getElementById('saldoAviso').textContent=(saldoAtual<0)
+?'⚠️ Você deve '+dinheiro(Math.abs(saldoAtual))+' de corridas em dinheiro. Vai ser descontado das próximas corridas no Pix.'
+:'Corrida no Pix adiantado cai aqui. Corrida em dinheiro desconta os 20% daqui.';
+});
+}
+function solicitarSaque(){
+if(!perfil||!perfil.cpf){alert('Faz teu cadastro de motorista primeiro');return;}
+if(!perfil.pix){alert('Cadastra tua chave Pix no 👤 Perfil pra receber o saque');abrirCadastro();return;}
+if(saldoAtual<=3){alert('Teu saldo é '+dinheiro(saldoAtual)+'. Precisa passar da taxa de R$ 3,00 pra sacar.');return;}
+let texto=prompt('💸 Sacar quanto? Teu saldo é '+dinheiro(saldoAtual)+'\nTaxa de R$ 3,00 por saque, sem valor mínimo.',saldoAtual.toFixed(2).replace('.',','));
+if(!texto)return;
+let valor=Number(texto.replace(',','.'));
+if(!valor||valor<=3){alert('Valor precisa ser maior que a taxa de R$ 3,00');return;}
+if(valor>saldoAtual){alert('Valor maior que teu saldo de '+dinheiro(saldoAtual));return;}
+let chave=chaveMotorista(perfil.cpf);
+banco.ref('carteiras/'+chave+'/saldo').transaction(function(saldo){
+return Number(saldo||0)-valor;
+}).then(function(){
+banco.ref('saques').push({
+motoristaNome:perfil.nome,motoristaChave:chave,pix:perfil.pix,
+valor:valor.toFixed(2),taxa:'3.00',receber:(valor-3).toFixed(2),
+status:'pendente',hora:Date.now()
+});
+alert('✅ Saque pedido! Você recebe '+dinheiro(valor-3)+' no teu Pix assim que a TC pagar.');
+});
+}
 function verificarLembretes(){
 if(!perfil)return;
 let feitos=JSON.parse(localStorage.getItem('lembretesFeitos')||'{}');
@@ -496,6 +556,58 @@ marcadoresOnline.push(m);
 }
 renderAdmin();
 });
+banco.ref('config/pixAdmin').on('value',function(foto){
+pixAdminGlobal=foto.val()||'';
+let campo=document.getElementById('admPix');
+if(document.activeElement!==campo)campo.value=pixAdminGlobal;
+});
+banco.ref('carteiras').on('value',function(foto){
+let html='';
+foto.forEach(function(item){
+let c=item.val();
+let saldo=Number(c.saldo||0);
+html+='<div class="itemHistorico"><b>'+proteger(c.nome||'Motorista')+'</b> • '+(saldo<0?('<span style="color:#dc3545">deve '+dinheiro(Math.abs(saldo))+'</span>'):dinheiro(saldo))+'</div>';
+});
+document.getElementById('admCarteiras').innerHTML=html||'<p style="color:#666">Nenhuma carteira ainda.</p>';
+});
+banco.ref('saques').on('value',function(foto){
+let html='';
+saquesPorId={};
+foto.forEach(function(item){
+let s=item.val();
+saquesPorId[item.key]=s;
+if(s.status!=='pendente')return;
+html+='<div class="itemHistorico"><b>'+proteger(s.motoristaNome)+'</b> quer sacar '+dinheiro(s.valor)+' • recebe '+dinheiro(s.receber)+' (taxa R$ 3,00)<br>Pix: '+proteger(s.pix)+'<div class="linhaBotoes" style="margin-top:8px"><button class="aceitar" style="color:#fff" onclick="pagarSaque(\''+item.key+'\')">✅ Já paguei</button><button onclick="recusarSaque(\''+item.key+'\')">Recusar</button></div></div>';
+});
+document.getElementById('admSaques').innerHTML=html||'<p style="color:#666">Nenhum saque pedido.</p>';
+});
+function salvarPixAdmin(){
+let pix=document.getElementById('admPix').value.trim();
+if(!pix){alert('Coloca tua chave Pix');return;}
+banco.ref('config/pixAdmin').set(pix).then(function(){
+alert('✅ Chave Pix salva! É pra ela que o passageiro paga adiantado.');
+});
+}
+function confirmarPagamento(id){
+let c=corridasPorId[id];
+if(!c)return;
+let novoStatus=(c.horaAgendada&&c.horaAgendada>Date.now()+10*60*1000)?'agendada':'procurando';
+banco.ref('corridas/'+id).update({status:novoStatus,pagamentoConfirmado:true});
+alert('✅ Pagamento confirmado! Corrida liberada pros motoristas.');
+}
+function pagarSaque(id){
+banco.ref('saques/'+id+'/status').set('pago');
+alert('✅ Saque marcado como pago.');
+}
+function recusarSaque(id){
+let s=saquesPorId[id];
+if(!s||s.status!=='pendente')return;
+banco.ref('carteiras/'+s.motoristaChave+'/saldo').transaction(function(saldo){
+return Number(saldo||0)+Number(s.valor);
+});
+banco.ref('saques/'+id+'/status').set('recusado');
+alert('Saque recusado e valor devolvido pra carteira do motorista.');
+}
 document.getElementById('fotoInput').addEventListener('change',function(){
 let arquivo=this.files[0];
 if(!arquivo)return;
@@ -572,6 +684,7 @@ alert(msg||('Cadastro salvo, '+nome+'!'));
 if(ehMotorista){
 motoristaLiberado=true;
 sessionStorage.setItem('motoristaLiberado','sim');
+escutarCarteira();
 mostrar('motorista');
 if(motoristaOnline)atualizarPresenca();
 }
@@ -599,6 +712,7 @@ finalizar();
 }
 }
 if(!perfil&&!idAcompanhar)abrirCadastro();
+escutarCarteira();
 function mostrar(tela){
 if(tela==='motorista'&&!motoristaLiberado){
 if(!perfil||perfil.tipo==='passageiro'){
@@ -634,6 +748,7 @@ document.getElementById('abaMotorista').className=(tela==='motorista')?'ativo':'
 if(tela==='passageiro')setTimeout(function(){meuMapa.invalidateSize();},300);
 if(tela==='motorista'){
 liberarSom();
+escutarCarteira();
 atualizarBotaoOnline();
 if(motoristaOnline)atualizarPresenca();
 }
@@ -693,6 +808,12 @@ document.getElementById('listaBloqueados').innerHTML=html||'<p style="color:#666
 });
 function renderAdmin(){
 if(!adminLiberado)return;
+let pendentes=todasComId.filter(function(c){
+return c.status==='aguardando_pagamento'||c.status==='aguardando_confirmacao';
+});
+document.getElementById('admPagamentos').innerHTML=pendentes.length?pendentes.map(function(c){
+return '<div class="itemHistorico"><b>'+dinheiro(c.valor)+'</b> • '+proteger(c.nome)+(c.status==='aguardando_confirmacao'?' • <b>disse que já pagou</b>':' • ainda não avisou pagamento')+'<br>'+proteger(c.origem)+' ➡️ '+proteger(c.destino)+'<button class="aceitar" style="margin-top:8px" onclick="confirmarPagamento(\''+c.id+'\')">✅ Pix caiu, liberar corrida</button></div>';
+}).join(''):'<p style="color:#666">Nenhum pagamento esperando.</p>';
 let agora=new Date();
 let inicioHoje=new Date(agora.getFullYear(),agora.getMonth(),agora.getDate()).getTime();
 let inicioSemana=inicioHoje-6*24*60*60*1000;
@@ -928,6 +1049,11 @@ alert('Chave Pix copiada! 💸');
 prompt('Copia a chave Pix:',chavePixAtual);
 }
 }
+function avisarPagamento(){
+if(!corridaAtual)return;
+corridaAtual.child('status').set('aguardando_confirmacao');
+alert('✅ Avisado! Assim que a TC confirmar o Pix, tua corrida toca pros motoristas.');
+}
 function compartilharViagem(){
 if(!corridaAtual)return;
 let link=location.href.split('?')[0]+'?corrida='+corridaAtual.key;
@@ -1036,6 +1162,8 @@ if(c.status==='aceita'||c.status==='chegou')tocarAlerta();
 ultimoStatusPassageiro=c.status;
 let statusEl=document.getElementById('status');
 statusEl.style.display='block';
+if(c.status==='aguardando_pagamento')statusEl.textContent='💸 Paga o Pix adiantado pra liberar a corrida';
+if(c.status==='aguardando_confirmacao')statusEl.textContent='⏳ Confirmando teu Pix... já já libera';
 if(c.status==='agendada')statusEl.textContent='📅 Corrida agendada pra '+new Date(c.horaAgendada).toLocaleString('pt-BR');
 if(c.status==='procurando')statusEl.textContent='Procurando motorista...';
 if(c.status==='aceita')statusEl.textContent='Motorista aceitou! Ele está a caminho';
@@ -1047,28 +1175,36 @@ document.getElementById('btnCancelar').style.display='none';
 if(c.status==='cancelada_espera')statusEl.textContent='Corrida cancelada após o tempo de espera 😕';
 let emCorrida=(c.status==='aceita'||c.status==='chegou'||c.status==='em_viagem');
 document.getElementById('btnSOS').style.display=(emCorrida&&!idAcompanhar)?'block':'none';
+let pix=document.getElementById('pixBox');
+if((c.status==='aguardando_pagamento'||c.status==='aguardando_confirmacao')&&!idAcompanhar){
+pix.style.display='block';
+if(pixAdminGlobal){
+chavePixAtual=pixAdminGlobal;
+pix.innerHTML='<p style="margin:0 0 8px"><b>💸 Paga '+dinheiro(c.valor)+' adiantado no Pix da TC</b></p><p style="word-break:break-all">'+proteger(pixAdminGlobal)+'</p><button class="azul" onclick="copiarPix()">Copiar chave Pix</button>'+(c.status==='aguardando_pagamento'?'<button class="aceitar" onclick="avisarPagamento()">✅ Já paguei</button>':'<p><b>⏳ Aguardando a TC confirmar...</b></p>');
+}else{
+pix.innerHTML='<p style="margin:0"><b>⚠️ Chave Pix da TC ainda não cadastrada.</b> Fala com a TC Mobilidade ou cancela e pede em dinheiro.</p>';
+}
+}else if(c.status!=='finalizada'){
+pix.style.display='none';
+}
 if(c.status==='finalizada'){
 statusEl.textContent='Corrida finalizada. Obrigado!';
 document.getElementById('btnCancelar').style.display='none';
 if(!c.notaMotorista&&!idAcompanhar)document.getElementById('avaliacao').style.display='block';
 if(!idAcompanhar){
-let pix=document.getElementById('pixBox');
 pix.style.display='block';
 if(c.pagamento==='dinheiro'){
 let troco=Number(c.trocoPara||0)-Number(c.valor);
-pix.innerHTML='<p style="margin:0"><b>💵 Pagar '+dinheiro(c.valor)+' em dinheiro</b>'+(troco>0?('<br>Troco de '+dinheiro(troco)+' (pagando com '+dinheiro(c.trocoPara)+')'):'')+'</p>';
-}else if(c.motoristaPix){
-chavePixAtual=c.motoristaPix;
-pix.innerHTML='<p style="margin:0 0 8px"><b>💸 Pagar '+dinheiro(c.valor)+' no Pix</b></p><p style="word-break:break-all">'+proteger(c.motoristaPix)+'</p><button class="aceitar" onclick="copiarPix()">Copiar chave Pix</button>';
+pix.innerHTML='<p style="margin:0"><b>💵 Pagar '+dinheiro(c.valor)+' em dinheiro pro motorista</b>'+(troco>0?('<br>Troco de '+dinheiro(troco)+' (pagando com '+dinheiro(c.trocoPara)+')'):'')+'</p>';
 }else{
-pix.style.display='none';
+pix.innerHTML='<p style="margin:0"><b>✅ Corrida já paga adiantado no Pix: '+dinheiro(c.valor)+'</b><br>Não precisa pagar nada pro motorista.</p>';
 }
 }
 let data=new Date(c.finalizadaEm||c.hora).toLocaleString('pt-BR');
-textoRecibo='🧾 RECIBO TC MOBILIDADE\n'+data+'\nCliente: '+c.nome+'\nMotorista: '+(c.motoristaNome||'-')+'\nCategoria: '+(c.categoria||'Carro')+(c.servico==='encomenda'?'\nServiço: Entrega de encomenda':'')+'\nDe: '+c.origem+(c.parada?'\nParada: '+c.parada:'')+'\nPara: '+c.destino+'\nDistância: '+c.km+' km\nPagamento: '+(c.pagamento==='dinheiro'?'Dinheiro':'Pix')+'\nValor: '+dinheiro(c.valor);
+textoRecibo='🧾 RECIBO TC MOBILIDADE\n'+data+'\nCliente: '+c.nome+'\nMotorista: '+(c.motoristaNome||'-')+'\nCategoria: '+(c.categoria||'Carro')+(c.servico==='encomenda'?'\nServiço: Entrega de encomenda':'')+'\nDe: '+c.origem+(c.parada?'\nParada: '+c.parada:'')+'\nPara: '+c.destino+'\nDistância: '+c.km+' km\nPagamento: '+(c.pagamento==='dinheiro'?'Dinheiro':'Pix adiantado')+'\nValor: '+dinheiro(c.valor);
 let recibo=document.getElementById('reciboBox');
 recibo.style.display='block';
-recibo.innerHTML='<p><b>🧾 Recibo TC Mobilidade</b></p><p>'+data+'</p><p><b>Cliente:</b> '+proteger(c.nome)+'</p><p><b>Motorista:</b> '+proteger(c.motoristaNome||'-')+'</p><p><b>Categoria:</b> '+proteger(c.categoria||'Carro')+'</p>'+(c.servico==='encomenda'?'<p><b>Serviço:</b> 📦 Entrega</p>':'')+'<p><b>De:</b> '+proteger(c.origem)+'</p>'+(c.parada?'<p><b>🟡 Parada:</b> '+proteger(c.parada)+'</p>':'')+'<p><b>Para:</b> '+proteger(c.destino)+'</p><p><b>Distância:</b> '+c.km+' km</p><p><b>Pagamento:</b> '+(c.pagamento==='dinheiro'?'💵 Dinheiro':'💸 Pix')+'</p><p><b>Valor:</b> '+dinheiro(c.valor)+'</p><button class="aceitar" onclick="compartilharRecibo()">Enviar recibo no WhatsApp</button>';
+recibo.innerHTML='<p><b>🧾 Recibo TC Mobilidade</b></p><p>'+data+'</p><p><b>Cliente:</b> '+proteger(c.nome)+'</p><p><b>Motorista:</b> '+proteger(c.motoristaNome||'-')+'</p><p><b>Categoria:</b> '+proteger(c.categoria||'Carro')+'</p>'+(c.servico==='encomenda'?'<p><b>Serviço:</b> 📦 Entrega</p>':'')+'<p><b>De:</b> '+proteger(c.origem)+'</p>'+(c.parada?'<p><b>🟡 Parada:</b> '+proteger(c.parada)+'</p>':'')+'<p><b>Para:</b> '+proteger(c.destino)+'</p><p><b>Distância:</b> '+c.km+' km</p><p><b>Pagamento:</b> '+(c.pagamento==='dinheiro'?'💵 Dinheiro':'💸 Pix adiantado')+'</p><p><b>Valor:</b> '+dinheiro(c.valor)+'</p><button class="aceitar" onclick="compartilharRecibo()">Enviar recibo no WhatsApp</button>';
 }
 if(c.status==='recusada')statusEl.textContent='Sem motorista no momento 😕';
 if(c.motoristaNome){
@@ -1097,6 +1233,10 @@ if(pagamento==='dinheiro'&&trocoPara>0&&trocoPara<valorCorrida){
 alert('O valor do troco é menor que a corrida ('+dinheiro(valorCorrida)+')');
 return;
 }
+if(pagamento==='pix'&&!pixAdminGlobal){
+alert('⚠️ A chave Pix da TC ainda não foi cadastrada. Escolhe dinheiro por enquanto.');
+return;
+}
 banco.ref('bloqueados/'+chavePassageiro(perfil.telefone)).once('value',function(foto){
 if(foto.val()){alert('🚫 Sua conta está bloqueada. Fala com a TC Mobilidade.');return;}
 let agendamento=document.getElementById('agendamento').value;
@@ -1118,7 +1258,7 @@ km:kmCorrida.toFixed(1),minutos:Math.round(minutosCorrida),
 valor:valorCorrida.toFixed(2),
 ganhoMotorista:ganhoMotorista.toFixed(2),
 taxaApp:taxaApp.toFixed(2),
-status:agendada?'agendada':'procurando',
+status:(pagamento==='pix')?'aguardando_pagamento':(agendada?'agendada':'procurando'),
 horaAgendada:agendada?horaAgendada:null,
 hora:Date.now()
 });
@@ -1129,7 +1269,7 @@ document.getElementById('reciboBox').style.display='none';
 document.getElementById('aoVivoInfo').style.display='none';
 document.getElementById('mensagensPassageiro').innerHTML='';
 escutarCorrida(ref);
-if(agendada)alert('📅 Corrida agendada! Ela toca pros motoristas perto do horário e te lembro 30 min antes.');
+if(agendada&&pagamento!=='pix')alert('📅 Corrida agendada! Ela toca pros motoristas perto do horário e te lembro 30 min antes.');
 });
 });
 }
@@ -1175,6 +1315,7 @@ document.getElementById('aoVivoInfo').style.display='none';
 document.getElementById('btnCancelar').style.display='none';
 document.getElementById('btnCompartilhar').style.display='none';
 document.getElementById('btnSOS').style.display='none';
+document.getElementById('pixBox').style.display='none';
 document.getElementById('cardMotorista').style.display='none';
 document.getElementById('chatPassageiro').style.display='none';
 document.getElementById('btnSolicitar').style.display='block';
@@ -1224,6 +1365,7 @@ if(foto.val()){alert('🚫 Sua conta de motorista está bloqueada.');return;}
 calcularMinhaNota(function(minhaNota){
 banco.ref('corridas/'+id).update({
 status:'aceita',motoristaNome:perfil.nome,motoristaTelefone:perfil.telefone,
+motoristaChave:chaveMotorista(perfil.cpf),
 motoristaFoto:perfil.foto||'',notaMediaMotorista:minhaNota,
 motoristaVeiculo:meuVeiculo,motoristaAr:perfil.ar||'nao',
 motoristaPlaca:perfil.placa||'',motoristaModelo:perfil.modelo||'',
@@ -1237,7 +1379,26 @@ banco.ref('corridas/'+id).update({status:'chegou',chegouEm:Date.now()});
 iniciarRastreio(id);
 }else if(status==='finalizada'){
 pararRastreio();
+banco.ref('corridas/'+id).once('value',function(foto){
+let c=foto.val();
+if(!c||c.status==='finalizada')return;
 banco.ref('corridas/'+id).update({status:'finalizada',notaPassageiro:notasPassageiro[id]||5,finalizadaEm:Date.now()});
+let chave=c.motoristaChave||(perfil&&perfil.cpf?chaveMotorista(perfil.cpf):null);
+if(chave){
+let ganho=Number(c.ganhoMotorista||Number(c.valor)*0.80);
+let taxa=Number(c.taxaApp||Number(c.valor)*0.20);
+let movimento=(c.pagamento==='dinheiro')?-taxa:ganho;
+banco.ref('carteiras/'+chave).update({nome:c.motoristaNome||(perfil?perfil.nome:''),pix:c.motoristaPix||(perfil?perfil.pix:'')});
+banco.ref('carteiras/'+chave+'/saldo').transaction(function(saldo){
+return Number(saldo||0)+movimento;
+});
+if(c.pagamento==='dinheiro'){
+alert('💵 Corrida em dinheiro finalizada. Recebe '+dinheiro(c.valor)+' do passageiro. Os 20% ('+dinheiro(taxa)+') foram descontados da tua carteira.');
+}else{
+alert('✅ Corrida finalizada! '+dinheiro(ganho)+' caíram na tua carteira TC.');
+}
+}
+});
 }else if(status==='cancelada_espera'){
 pararRastreio();
 banco.ref('corridas/'+id+'/status').set('cancelada_espera');
@@ -1379,6 +1540,9 @@ banco.ref('corridas/'+id+'/status').set('procurando');
 if(!primeiraLeitura&&!corridasConhecidas[id]&&c.status==='procurando'&&motoristaOnline&&motoristaLiberado&&perfil&&c.nome!==perfil.nome){
 tocarAlerta();
 }
+if(!primeiraLeitura&&statusAnteriores[id]&&statusAnteriores[id]!=='procurando'&&c.status==='procurando'&&motoristaOnline&&motoristaLiberado&&perfil&&c.nome!==perfil.nome){
+tocarAlerta();
+}
 if(!primeiraLeitura&&statusAnteriores[id]&&statusAnteriores[id]!=='cancelada'&&c.status==='cancelada'&&perfil&&c.motoristaNome===perfil.nome){
 tocarAlerta();
 alert('⚠️ O passageiro '+c.nome+' cancelou a corrida.');
@@ -1387,6 +1551,7 @@ pararRastreio();
 corridasConhecidas[id]=true;
 statusAnteriores[id]=c.status;
 if(c.status==='finalizada'||c.status==='cancelada'||c.status==='cancelada_espera'||c.status==='recusada')return;
+if(c.status==='aguardando_pagamento'||c.status==='aguardando_confirmacao')return;
 temCorrida=true;
 let emAndamento=(c.status==='aceita'||c.status==='chegou'||c.status==='em_viagem');
 let div=document.createElement('div');
@@ -1400,9 +1565,9 @@ html+='<p><b>📦 Entrega:</b> '+proteger(c.descricaoEncomenda||'encomenda')+'</
 if(c.filtroAr)html+='<p><b>❄️ Pediu ar-condicionado</b></p>';
 if(c.pagamento==='dinheiro'){
 let troco=Number(c.trocoPara||0)-Number(c.valor);
-html+='<p><b>💵 Dinheiro</b>'+(troco>0?(' • troco de '+dinheiro(troco)+' (pagando com '+dinheiro(c.trocoPara)+')'):'')+'</p>';
+html+='<p><b>💵 Dinheiro</b>'+(troco>0?(' • troco de '+dinheiro(troco)+' (pagando com '+dinheiro(c.trocoPara)+')'):'')+'<br><small>Você recebe o total e os 20% saem da tua carteira</small></p>';
 }else{
-html+='<p><b>💸 Pix</b></p>';
+html+='<p><b>💸 Pix adiantado, já pago</b><br><small>Teus 80% caem na carteira ao finalizar</small></p>';
 }
 if(c.status==='agendada'&&c.horaAgendada){
 html+='<p><b>📅 Agendada pra:</b> '+new Date(c.horaAgendada).toLocaleString('pt-BR')+'</p>';
