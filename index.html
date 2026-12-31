@@ -15,7 +15,7 @@ body{font-family:Arial,sans-serif;margin:0;background:#eef1f4;color:#17202a}
 .caixa{background:#fff;padding:16px;border-radius:0 0 18px 18px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 h1{font-size:24px;margin:0 0 4px;color:#0b3d2e}
 h2{font-size:18px;margin:18px 0 10px}
-input,select{width:100%;padding:12px;margin-bottom:10px;font-size:16px;border:1px solid #cfd8dc;border-radius:10px;background:#fff}
+input,select,textarea{width:100%;padding:12px;margin-bottom:10px;font-size:16px;border:1px solid #cfd8dc;border-radius:10px;background:#fff;font-family:Arial,sans-serif}
 .numero{background:#fff8e1;border-color:#f9ab00}
 button{width:100%;padding:14px;font-size:17px;background:#007bff;color:#fff;border:none;border-radius:10px;margin-bottom:10px;font-weight:bold}
 #btnSolicitar{background:#12a150;display:none}
@@ -61,6 +61,8 @@ a.botao{display:block;text-align:center;padding:14px;font-size:17px;background:#
 .nota{color:#f57c00;font-weight:bold}
 #cardMotorista{display:none;background:#e8f7ee;padding:14px;border-radius:12px;margin:12px 0}
 #pixBox{display:none;background:#e3f2fd;padding:14px;border-radius:12px;margin:12px 0;text-align:center}
+#pixBox img{width:220px;height:220px;background:#fff;padding:8px;border-radius:12px}
+#pixBox textarea{font-size:12px;word-break:break-all}
 #reciboBox{display:none;background:#fff;border:2px dashed #12a150;padding:14px;border-radius:12px;margin:12px 0;font-size:15px}
 #reciboBox p{margin:5px 0}
 #avaliacao{display:none;background:#fff8e1;padding:14px;border-radius:12px;margin:12px 0;text-align:center}
@@ -92,6 +94,7 @@ a.botao{display:block;text-align:center;padding:14px;font-size:17px;background:#
 label{font-size:14px;font-weight:bold;color:#555}
 .check{display:flex;align-items:center;gap:10px;background:#eef1f4;border-radius:10px;padding:12px;margin-bottom:10px;font-size:15px;font-weight:bold}
 .check input{width:auto;margin:0;transform:scale(1.4)}
+#boxParada{display:none;background:#fff8e1;border:1px dashed #f9ab00;border-radius:12px;padding:12px 12px 2px;margin-bottom:10px}
 .saldoBox{background:#0b3d2e;color:#fff;border-radius:14px;padding:16px;text-align:center;margin-bottom:12px}
 .saldoBox b{font-size:30px;display:block}
 .saldoBox.negativo{background:#dc3545}
@@ -165,9 +168,12 @@ label{font-size:14px;font-weight:bold;color:#555}
 <input id="origem" placeholder="Rua do embarque (sem o número)">
 <div id="sugOrigem" class="sugestoes"></div>
 <input id="numeroOrigem" class="numero" placeholder="🏠 Número e complemento do embarque (ex: 123, casa azul)">
-<input id="parada" placeholder="Rua da parada (opcional, sem o número)">
+<label class="check"><input type="checkbox" id="querParada" onchange="mostrarParada()"> 🟡 Quero adicionar uma parada</label>
+<div id="boxParada">
+<input id="parada" placeholder="Rua da parada (sem o número)">
 <div id="sugParada" class="sugestoes"></div>
 <input id="numeroParada" class="numero" placeholder="🏠 Número e complemento da parada">
+</div>
 <input id="destino" placeholder="Rua do destino (sem o número)">
 <div id="sugDestino" class="sugestoes"></div>
 <input id="numeroDestino" class="numero" placeholder="🏠 Número e complemento do destino (ex: 456, apto 2)">
@@ -344,6 +350,18 @@ document.getElementById('descricaoEncomenda').style.display=
 function mostrarPagamento(){
 document.getElementById('trocoPara').style.display=
 (document.getElementById('pagamento').value==='dinheiro')?'block':'none';
+}
+function mostrarParada(){
+let quer=document.getElementById('querParada').checked;
+document.getElementById('boxParada').style.display=quer?'block':'none';
+if(quer){
+document.getElementById('parada').focus();
+}else{
+document.getElementById('parada').value='';
+document.getElementById('numeroParada').value='';
+document.getElementById('sugParada').innerHTML='';
+pontoParada=null;
+}
 }
 function soNumeros(t){return (t||'').replace(/\D/g,'');}
 function embaralhar(t){let h=5381;for(let i=0;i<t.length;i++){h=((h*33)^t.charCodeAt(i))>>>0;}return 'tc'+h;}
@@ -1011,7 +1029,7 @@ motivos.push('horário de pico +30%');
 multiplicador*=1.20;
 motivos.push('madrugada +20%');
 }
-let texto=(campoOrigem.value+' '+campoParada.value+' '+campoDestino.value).toLowerCase();
+let texto=(campoOrigem.value+' '+(document.getElementById('querParada').checked?campoParada.value:'')+' '+campoDestino.value).toLowerCase();
 if(texto.indexOf('aeroporto')!==-1){
 multiplicador*=1.20;
 motivos.push('aeroporto +20%');
@@ -1049,9 +1067,10 @@ return {valor:valor,taxaKm:taxaKm,motivos:motivos};
 function calcular(){
 liberarSom();
 if(!pontoOrigem||!pontoDestino){alert('Escolhe o endereço na lista de sugestões');return;}
-if(campoParada.value.trim()&&!pontoParada){alert('Escolhe a parada na lista de sugestões ou apaga o campo');return;}
+let querParada=document.getElementById('querParada').checked;
+if(querParada&&!pontoParada){alert('Escolhe a parada na lista de sugestões ou desmarca a caixinha da parada');return;}
 let pontos=pontoOrigem.lon+','+pontoOrigem.lat+';';
-if(pontoParada)pontos+=pontoParada.lon+','+pontoParada.lat+';';
+if(querParada&&pontoParada)pontos+=pontoParada.lon+','+pontoParada.lat+';';
 pontos+=pontoDestino.lon+','+pontoDestino.lat;
 fetch('https://router.project-osrm.org/route/v1/driving/'+pontos+'?overview=full&geometries=geojson')
 .then(function(r){return r.json();})
@@ -1074,21 +1093,54 @@ if(marcadorParada)meuMapa.removeLayer(marcadorParada);
 if(marcadorDestino)meuMapa.removeLayer(marcadorDestino);
 rotaDesenhada=L.geoJSON(dados.routes[0].geometry,{style:{color:'blue',weight:5}}).addTo(meuMapa);
 marcadorOrigem=L.marker([pontoOrigem.lat,pontoOrigem.lon],{icon:pinoAzul}).addTo(meuMapa);
-if(pontoParada)marcadorParada=L.marker([pontoParada.lat,pontoParada.lon],{icon:pinoAmarelo}).addTo(meuMapa);
+if(querParada&&pontoParada)marcadorParada=L.marker([pontoParada.lat,pontoParada.lon],{icon:pinoAmarelo}).addTo(meuMapa);
 marcadorDestino=L.marker([pontoDestino.lat,pontoDestino.lon],{icon:pinoVermelho}).addTo(meuMapa);
 meuMapa.invalidateSize();
 meuMapa.fitBounds(rotaDesenhada.getBounds(),{padding:[35,35]});
 })
 .catch(function(){alert('Falhou ao calcular, tenta de novo');});
 }
+function campoPix(id,valor){
+let tamanho=String(valor.length).padStart(2,'0');
+return id+tamanho+valor;
+}
+function crc16Pix(texto){
+let crc=0xFFFF;
+for(let i=0;i<texto.length;i++){
+crc^=texto.charCodeAt(i)<<8;
+for(let j=0;j<8;j++){
+crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);
+crc&=0xFFFF;
+}
+}
+return crc.toString(16).toUpperCase().padStart(4,'0');
+}
+function gerarPixCopiaCola(chave,valor,identificador){
+let conta=campoPix('00','br.gov.bcb.pix')+campoPix('01',chave.trim());
+let txid=(identificador||'').replace(/[^A-Za-z0-9]/g,'').slice(0,25);
+if(!txid)txid='***';
+let dadosAdicionais=campoPix('05',txid);
+let payload=
+campoPix('00','01')+
+campoPix('26',conta)+
+campoPix('52','0000')+
+campoPix('53','986')+
+campoPix('54',Number(valor).toFixed(2))+
+campoPix('58','BR')+
+campoPix('59','TC MOBILIDADE')+
+campoPix('60','ITAITINGA')+
+campoPix('62',dadosAdicionais)+
+'6304';
+return payload+crc16Pix(payload);
+}
 function copiarPix(){
 if(!chavePixAtual)return;
 if(navigator.clipboard){
 navigator.clipboard.writeText(chavePixAtual).then(function(){
-alert('Chave Pix copiada! 💸');
+alert('Código Pix copiado! Cola no teu banco que o valor já vai junto 💸');
 });
 }else{
-prompt('Copia a chave Pix:',chavePixAtual);
+prompt('Copia o código Pix:',chavePixAtual);
 }
 }
 function avisarPagamento(){
@@ -1221,8 +1273,9 @@ let pix=document.getElementById('pixBox');
 if((c.status==='aguardando_pagamento'||c.status==='aguardando_confirmacao')&&!idAcompanhar){
 pix.style.display='block';
 if(pixAdminGlobal){
-chavePixAtual=pixAdminGlobal;
-pix.innerHTML='<p style="margin:0 0 8px"><b>💸 Paga '+dinheiro(c.valor)+' adiantado no Pix da TC</b></p><p style="word-break:break-all">'+proteger(pixAdminGlobal)+'</p><button class="azul" onclick="copiarPix()">Copiar chave Pix</button>'+(c.status==='aguardando_pagamento'?'<button class="aceitar" onclick="avisarPagamento()">✅ Já paguei</button>':'<p><b>⏳ Aguardando a TC confirmar...</b></p>');
+chavePixAtual=gerarPixCopiaCola(pixAdminGlobal,c.valor,ref.key);
+let qr='https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(chavePixAtual);
+pix.innerHTML='<p style="margin:0 0 8px"><b>💸 Paga '+dinheiro(c.valor)+' adiantado no Pix da TC</b><br><small>O valor já vai embutido no código, não precisa digitar nada no banco</small></p><img src="'+qr+'" alt="QR Code Pix"><textarea readonly rows="3">'+proteger(chavePixAtual)+'</textarea><button class="azul" onclick="copiarPix()">📋 Copiar código Pix (valor já incluso)</button>'+(c.status==='aguardando_pagamento'?'<button class="aceitar" onclick="avisarPagamento()">✅ Já paguei</button>':'<p><b>⏳ Aguardando a TC confirmar...</b></p>');
 }else{
 pix.innerHTML='<p style="margin:0"><b>⚠️ Chave Pix da TC ainda não cadastrada.</b> Fala com a TC Mobilidade ou cancela e pede em dinheiro.</p>';
 }
@@ -1284,6 +1337,7 @@ if(foto.val()){alert('🚫 Sua conta está bloqueada. Fala com a TC Mobilidade.'
 let agendamento=document.getElementById('agendamento').value;
 let horaAgendada=agendamento?new Date(agendamento).getTime():0;
 let agendada=horaAgendada>Date.now()+10*60*1000;
+let querParada=document.getElementById('querParada').checked;
 calcularMinhaNota(function(minhaNota){
 let ref=banco.ref('corridas').push();
 ref.set({
@@ -1293,10 +1347,11 @@ pagamento:pagamento,trocoPara:trocoPara||null,
 filtroAr:document.getElementById('filtroAr').checked,
 foto:perfil.foto||'',notaMediaPassageiro:minhaNota,
 origem:enderecoCompleto(campoOrigem,campoNumeroOrigem),
-parada:campoParada.value.trim()?enderecoCompleto(campoParada,campoNumeroParada):'',
+parada:(querParada&&campoParada.value.trim())?enderecoCompleto(campoParada,campoNumeroParada):'',
 destino:enderecoCompleto(campoDestino,campoNumeroDestino),
 origemLat:pontoOrigem.lat,origemLon:pontoOrigem.lon,
-paradaLat:pontoParada?pontoParada.lat:null,paradaLon:pontoParada?pontoParada.lon:null,
+paradaLat:(querParada&&pontoParada)?pontoParada.lat:null,
+paradaLon:(querParada&&pontoParada)?pontoParada.lon:null,
 destinoLat:pontoDestino.lat,destinoLon:pontoDestino.lon,
 km:kmCorrida.toFixed(1),minutos:Math.round(minutosCorrida),
 valor:valorCorrida.toFixed(2),
