@@ -9,6 +9,7 @@
 .logo{background:#fff;color:#0b3d2e;font-weight:900;border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;flex:none}
 .topo button{flex:1;padding:12px 4px;font-size:14px;background:rgba(255,255,255,.18);margin:0}
 .topo button.ativo{background:#fff;color:#0b3d2e}
+#bannerAviso{display:none;background:#f9ab00;color:#17202a;padding:12px 16px;font-weight:bold;text-align:center;font-size:16px}
 .caixa{background:#fff;padding:16px;border-radius:0 0 18px 18px}
 h1{font-size:24px;margin:0 0 4px;color:#0b3d2e}h2{font-size:18px;margin:18px 0 10px}
 input,select,textarea{width:100%;padding:12px;margin-bottom:10px;font-size:16px;border:1px solid #cfd8dc;border-radius:10px;background:#fff;font-family:Arial}
@@ -18,7 +19,7 @@ button{width:100%;padding:14px;font-size:17px;background:#007bff;color:#fff;bord
 #btnSolicitar,#btnCancelar,#btnCompartilhar,#btnSOS{display:none}
 #btnSolicitar{background:#12a150}#btnCancelar,#btnSOS{background:#dc3545}
 #btnLocalizacao{background:#6f42c1}#btnCompartilhar{background:#25d366}
-#disponibilidade{font-weight:bold}
+#disponibilidade{font-weight:bold;margin-bottom:2px}#climaInfo{font-size:14px;color:#555;margin-top:0}
 .categorias{display:flex;gap:10px;margin-bottom:12px}
 .categoria{flex:1;display:flex;flex-direction:column;gap:4px;border:2px solid #cfd8dc;border-radius:14px;padding:12px;cursor:pointer}
 .categoria .icone{font-size:32px}.categoria span{color:#555;font-size:12px}
@@ -68,6 +69,8 @@ label{font-size:14px;font-weight:bold;color:#555}
 .saldoBox b{font-size:30px;display:block}.saldoBox.negativo{background:#dc3545}
 .barraMeta{background:#eef1f4;border-radius:10px;height:22px;overflow:hidden;margin:8px 0}
 .barraMeta div{background:#12a150;height:100%;width:0%}
+#boxBonus{display:none;background:#fff8e1;border:2px dashed #f9ab00;border-radius:12px;padding:12px;margin-bottom:12px}
+#boxBonus .barraMeta div{background:#f9ab00}
 .grafico{display:flex;align-items:flex-end;gap:6px;height:140px;margin-top:10px}
 .grafico .dia{flex:1;text-align:center;font-size:11px}
 .grafico .barra{background:#12a150;border-radius:6px 6px 0 0;margin:0 auto;width:80%}
@@ -100,9 +103,10 @@ label{font-size:14px;font-weight:bold;color:#555}
 <button id="abaPassageiro" class="ativo" onclick="mostrar('passageiro')">Passageiro</button>
 <button id="abaMotorista" onclick="mostrar('motorista')">Motorista</button>
 <button onclick="abrirCadastro()">👤 Perfil</button><button onclick="abrirAdmin()">📊</button></div>
+<div id="bannerAviso"></div>
 
 <div id="telaPassageiro"><div class="caixa">
-<h1>TC Mobilidade</h1><p id="disponibilidade">Verificando motoristas...</p>
+<h1>TC Mobilidade</h1><p id="disponibilidade">Verificando motoristas...</p><p id="climaInfo"></p>
 <div class="categorias">
 <div class="categoria" id="catMoto" onclick="selecionarCategoria('Moto')"><div class="icone">🏍️</div><b>Moto</b><span>Mais barato e rápido</span><span class="precoCat" id="precoMoto"></span></div>
 <div class="categoria selecionada" id="catEconomico" onclick="selecionarCategoria('Carro Econômico')"><div class="icone">🚗</div><b>Econômico</b><span>Carro pelo menor preço</span><span class="precoCat" id="precoEconomico"></span></div>
@@ -111,6 +115,7 @@ label{font-size:14px;font-weight:bold;color:#555}
 <option value="passageiro">🧍 Vou junto (passageiro)</option><option value="encomenda">📦 Só entrega (encomenda)</option></select>
 <input id="descricaoEncomenda" placeholder="O que vai entregar?" style="display:none">
 <label class="check"><input type="checkbox" id="filtroAr"> ❄️ Só motorista com ar-condicionado</label>
+<label class="check"><input type="checkbox" id="modoSilencioso"> 🤫 Modo silencioso (não quero conversar)</label>
 <button id="btnLocalizacao" onclick="minhaLocalizacao()">📍 Usar minha localização (embarque)</button>
 <input id="origem" placeholder="Rua do embarque (sem o número)"><div id="sugOrigem" class="sugestoes"></div>
 <input id="numeroOrigem" class="numero" placeholder="🏠 Número e complemento do embarque">
@@ -149,7 +154,10 @@ label{font-size:14px;font-weight:bold;color:#555}
 <div id="telaMotorista"><h1 id="tituloMotorista">Motorista 🚗</h1>
 <button id="btnOnline" onclick="alternarOnline()"></button>
 <p id="vazio"></p><div id="lista"></div>
-<div class="painel"><h2 style="margin-top:0">🎯 Minha meta de hoje</h2>
+<div class="painel">
+<div id="boxBonus"><b id="tituloBonus">🎁 Bônus TC</b>
+<div class="barraMeta"><div id="barraBonus"></div></div><p id="textoBonus" style="margin:0"></p></div>
+<h2 style="margin-top:0">🎯 Minha meta de hoje</h2>
 <input id="metaDia" type="number" placeholder="Ex: 200">
 <button class="aceitar" onclick="salvarMeta()">Salvar meta</button>
 <div class="barraMeta"><div id="barraMeta"></div></div><p id="textoMeta">Coloca tua meta pra acompanhar.</p>
@@ -163,6 +171,20 @@ label{font-size:14px;font-weight:bold;color:#555}
 <div class="historicoBox" id="boxHistM"><div id="historicoMotorista"></div></div></div></div>
 
 <div id="telaAdmin"><h1>📊 Painel TC</h1>
+<div class="painel"><h2 style="margin-top:0">📣 Aviso pra todo mundo</h2>
+<input id="admAviso" placeholder="Ex: Promoção hoje até 20h!">
+<div class="linhaBotoes"><button class="aceitar" style="color:#fff" onclick="publicarAviso()">Publicar aviso</button>
+<button onclick="apagarAviso()">Apagar aviso</button></div>
+<h2>🎁 Campanha de bônus pros motoristas</h2>
+<label>Quantas corridas pra ganhar</label><input id="bonusQtd" type="number" placeholder="Ex: 20">
+<label>Valor do bônus (R$)</label><input id="bonusValor" type="number" placeholder="Ex: 50">
+<label>Começa</label><input id="bonusInicio" type="datetime-local">
+<label>Termina</label><input id="bonusFim" type="datetime-local">
+<label>Vale pra quem</label>
+<select id="bonusCategoria"><option value="todos">Moto e carro</option><option value="moto">Só moto 🏍️</option><option value="carro">Só carro 🚗</option></select>
+<p id="statusCampanha" style="font-weight:bold"></p>
+<div class="linhaBotoes"><button class="aceitar" style="color:#fff" onclick="salvarCampanha()">Ativar campanha</button>
+<button onclick="desligarCampanha()">Desligar campanha</button></div></div>
 <div class="painel"><h2 style="margin-top:0">🪪 Motoristas esperando aprovação</h2><div id="admAprovacao"></div>
 <h2>📈 Faturamento da semana</h2><div class="grafico" id="admGrafico"></div></div>
 <div class="painel"><h2 style="margin-top:0">💸 Tua chave Pix (receber adiantado)</h2>
@@ -198,6 +220,7 @@ let perfil=JSON.parse(localStorage.perfil||'null');
 let fotoTemp=perfil?perfil.foto||'':'',cnhTemp=perfil?perfil.cnhFoto||'':'',docTemp=perfil?perfil.docFoto||'':'';
 let categoriaSelecionada='Carro Econômico',todas=[],todasComId=[],porId={},qtdOnline=0,marcOnline=[];
 let minhaPos=null,ultimaPos=0,pixAdmin='',saldoAtual=0,saquesPorId={};
+let chovendo=false,campanha=null,bonusProcessando=false;
 let soNum=t=>(t||'').replace(/\D/g,'');
 let embaralhar=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return 'tc'+h};
 let chaveMot=cpf=>embaralhar('cpf'+soNum(cpf)),chavePas=tel=>embaralhar('tel'+soNum(tel));
@@ -216,6 +239,43 @@ function liberarSom(){try{if(!audioCtx)audioCtx=new(window.AudioContext||window.
 function tocar(){liberarSom();if(navigator.vibrate)navigator.vibrate([400,200,400,200,600]);if(!audioCtx)return;
 for(let i=0;i<3;i++)setTimeout(()=>{let o=audioCtx.createOscillator(),g=audioCtx.createGain();
 o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(audioCtx.destination);o.start();setTimeout(()=>o.stop(),350)},i*500)}
+function verificarChuva(){
+fetch('https://api.open-meteo.com/v1/forecast?latitude=-3.97&longitude=-38.52&current=precipitation,weather_code')
+.then(r=>r.json()).then(d=>{let atual=d.current||{};
+let estava=chovendo;
+chovendo=Number(atual.precipitation||0)>0||[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(atual.weather_code);
+$('climaInfo').textContent=chovendo?'🌧️ Chovendo na região, preço com acréscimo de chuva':'';
+if(chovendo!=estava&&kmCorrida>0)atualizarPrecos()}).catch(()=>{})}
+verificarChuva();setInterval(verificarChuva,600000);
+banco.ref('config/aviso').on('value',f=>{let aviso=f.val()||'';
+$('bannerAviso').style.display=aviso?'block':'none';$('bannerAviso').textContent=aviso?'📣 '+aviso:'';
+if(document.activeElement!=$('admAviso'))$('admAviso').value=aviso});
+function publicarAviso(){let t=$('admAviso').value.trim();if(!t)return alert('Escreve o aviso');
+banco.ref('config/aviso').set(t).then(()=>alert('📣 Aviso publicado pra todo mundo!'))}
+function apagarAviso(){banco.ref('config/aviso').remove().then(()=>alert('Aviso apagado.'))}
+banco.ref('config/campanhaBonus').on('value',f=>{campanha=f.val();
+if(campanha&&campanha.ativa){
+$('statusCampanha').textContent='🎁 Ativa: '+campanha.qtd+' corridas = '+dinheiro(campanha.valor)+' • até '+new Date(campanha.fim).toLocaleString('pt-BR');
+if(document.activeElement!=$('bonusQtd'))$('bonusQtd').value=campanha.qtd;
+if(document.activeElement!=$('bonusValor'))$('bonusValor').value=campanha.valor;
+$('bonusCategoria').value=campanha.categoria||'todos'}
+else $('statusCampanha').textContent='Nenhuma campanha ativa.';
+renderHistoricos()});
+function salvarCampanha(){
+let qtd=Number($('bonusQtd').value),valor=Number($('bonusValor').value);
+let inicio=$('bonusInicio').value?new Date($('bonusInicio').value).getTime():Date.now();
+let fim=$('bonusFim').value?new Date($('bonusFim').value).getTime():0;
+if(!qtd||!valor)return alert('Coloca quantas corridas e o valor do bônus');
+if(!fim||fim<=inicio)return alert('Coloca um horário de término depois do começo');
+banco.ref('config/campanhaBonus').set({id:'camp'+Date.now(),qtd,valor,inicio,fim,
+categoria:$('bonusCategoria').value,ativa:true})
+.then(()=>alert('🎁 Campanha ativada! Já aparece pros motoristas.'))}
+function desligarCampanha(){banco.ref('config/campanhaBonus/ativa').set(false)
+.then(()=>alert('Campanha desligada.'))}
+function bonusManual(chave){let t=prompt('🎁 Mandar quanto de bônus pra esse motorista?');if(!t)return;
+let valor=Number(t.replace(',','.'));if(!valor||valor<=0)return alert('Valor inválido');
+banco.ref('carteiras/'+chave+'/saldo').transaction(s=>Number(s||0)+valor)
+.then(()=>alert('🎁 '+dinheiro(valor)+' caíram na carteira dele!'))}
 function selecionarCategoria(cat){categoriaSelecionada=cat;
 $('catMoto').className='categoria'+(cat=='Moto'?' selecionada':'');
 $('catEconomico').className='categoria'+(cat=='Carro Econômico'?' selecionada':'');
@@ -364,7 +424,8 @@ pos.forEach(p=>marcOnline.push(L.marker([p.lat,p.lon],{icon:p.veiculo=='moto'?ic
 renderAdmin()});
 banco.ref('config/pixAdmin').on('value',f=>{pixAdmin=f.val()||'';if(document.activeElement!=$('admPix'))$('admPix').value=pixAdmin});
 banco.ref('carteiras').on('value',f=>{let h='';f.forEach(i=>{let c=i.val(),s=Number(c.saldo||0);
-h+='<div class="itemHistorico"><b>'+proteger(c.nome||'Motorista')+'</b> • '+(s<0?'<span style="color:#dc3545">deve '+dinheiro(-s)+'</span>':dinheiro(s))+'</div>'});
+h+='<div class="itemHistorico"><b>'+proteger(c.nome||'Motorista')+'</b> • '+(s<0?'<span style="color:#dc3545">deve '+dinheiro(-s)+'</span>':dinheiro(s))+
+' <button style="width:auto;padding:6px 12px;font-size:13px;margin:0" onclick="bonusManual(\''+i.key+'\')">🎁 Bônus</button></div>'});
 $('admCarteiras').innerHTML=h||'<p style="color:#666">Nenhuma carteira ainda.</p>'});
 banco.ref('saques').on('value',f=>{let h='';saquesPorId={};f.forEach(i=>{let s=i.val();saquesPorId[i.key]=s;
 if(s.status!='pendente')return;
@@ -479,6 +540,7 @@ else if(hora>=23||hora<5){mult*=1.2;motivos.push('madrugada +20%')}
 let texto=(campoOrigem.value+' '+($('querParada').checked?campoParada.value:'')+' '+campoDestino.value).toLowerCase();
 if(texto.includes('aeroporto')){mult*=1.2;motivos.push('aeroporto +20%')}
 else if(emFortaleza(pontoOrigem)||emFortaleza(pontoDestino)){mult*=1.15;motivos.push('Fortaleza +15%')}
+if(chovendo){mult*=1.15;motivos.push('chuva +15%')}
 if(km>0&&minutos/km>3){mult*=1.1;motivos.push('trânsito lento +10%')}
 if(qtdOnline==0){mult*=1.2;motivos.push('poucos motoristas +20%')}
 else if(qtdOnline==1){mult*=1.1;motivos.push('poucos motoristas +10%')}
@@ -633,7 +695,8 @@ let ag=$('agendamento').value,horaAgendada=ag?new Date(ag).getTime():0;
 let agendada=horaAgendada>Date.now()+600000,quer=$('querParada').checked;
 minhaNota(nota=>{let ref=banco.ref('corridas').push();
 ref.set({nome:perfil.nome,telefone:perfil.telefone,categoria:categoriaSelecionada,servico,descricaoEncomenda:descricao,
-pagamento,trocoPara:trocoPara||null,filtroAr:$('filtroAr').checked,foto:perfil.foto||'',notaMediaPassageiro:nota,
+pagamento,trocoPara:trocoPara||null,filtroAr:$('filtroAr').checked,silencioso:$('modoSilencioso').checked,
+foto:perfil.foto||'',notaMediaPassageiro:nota,
 origem:enderecoCompleto(campoOrigem,numOrigem),
 parada:quer&&campoParada.value.trim()?enderecoCompleto(campoParada,numParada):'',
 destino:enderecoCompleto(campoDestino,numDestino),
@@ -733,6 +796,29 @@ cont[b]=(cont[b]||0)+1});
 let nomes=Object.keys(cont).sort((a,b)=>cont[b]-cont[a]).slice(0,5);
 $('mapaCalor').innerHTML=nomes.length?nomes.map((n,i)=>'<div class="itemHistorico">'+(i==0?'🔥':'📍')+' <b>'+proteger(n)+'</b> • '+cont[n]+' corridas</div>').join('')
 :'<p style="color:#666">Sem dados ainda.</p>'}
+function renderBonus(minhasM){
+let box=$('boxBonus');
+if(!campanha||!campanha.ativa||!perfil||!perfil.cpf){box.style.display='none';return}
+if(campanha.categoria!='todos'&&campanha.categoria!=modalidade()){box.style.display='none';return}
+let agora=Date.now();
+if(agora<campanha.inicio||agora>campanha.fim){box.style.display='none';return}
+let feitas=minhasM.filter(c=>{let q=c.finalizadaEm||c.hora;return q>=campanha.inicio&&q<=campanha.fim}).length;
+box.style.display='block';
+$('tituloBonus').textContent='🎁 Bônus TC: '+campanha.qtd+' corridas = '+dinheiro(campanha.valor);
+$('barraBonus').style.width=Math.min(100,feitas/campanha.qtd*100)+'%';
+$('textoBonus').textContent=feitas>=campanha.qtd
+?'🎉 Meta batida! O bônus cai na tua carteira.'
+:feitas+' de '+campanha.qtd+' corridas • faltam '+(campanha.qtd-feitas)+' • até '+new Date(campanha.fim).toLocaleString('pt-BR');
+if(feitas>=campanha.qtd&&!bonusProcessando){
+bonusProcessando=true;
+let chave=chaveMot(perfil.cpf);
+let refRecebido=banco.ref('bonusRecebidos/'+campanha.id+'_'+chave);
+refRecebido.transaction(atual=>atual?undefined:{nome:perfil.nome,valor:campanha.valor,hora:Date.now()},
+(erro,confirmou)=>{bonusProcessando=false;
+if(confirmou){
+banco.ref('carteiras/'+chave).update({nome:perfil.nome,pix:perfil.pix||''});
+banco.ref('carteiras/'+chave+'/saldo').transaction(s=>Number(s||0)+Number(campanha.valor));
+tocar();alert('🎉 Bônus TC de '+dinheiro(campanha.valor)+' caiu na tua carteira!')}})}}
 function renderHistoricos(){if(!perfil)return;
 let minhasP=todas.filter(c=>c.status=='finalizada'&&c.nome==perfil.nome)
 .sort((a,b)=>(b.finalizadaEm||b.hora)-(a.finalizadaEm||a.hora));
@@ -756,7 +842,7 @@ if(meta&&document.activeElement!=$('metaDia'))$('metaDia').value=meta;
 if(meta){$('barraMeta').style.width=Math.min(100,hoje/meta*100)+'%';
 $('textoMeta').textContent=hoje>=meta?'🎉 Meta batida! '+dinheiro(hoje)+' de '+dinheiro(meta)
 :dinheiro(hoje)+' de '+dinheiro(meta)+' • faltam '+dinheiro(meta-hoje)}
-renderCalor()}
+renderCalor();renderBonus(minhasM)}
 let conhecidas={},statusAnt={},primeira=true;
 banco.ref('corridas').on('value',f=>{let lista=$('lista');lista.innerHTML='';
 let tem=false;todas=[];todasComId=[];porId={};
@@ -779,6 +865,7 @@ let h='<div class="pessoa"><img class="fotoPessoa" src="'+(c.foto||'')+'"><div><
 h+='<p><b>Categoria:</b> '+(c.categoria=='Moto'?'🏍️':'🚗')+' '+(c.categoria||'Carro')+'</p>';
 if(c.servico=='encomenda')h+='<p><b>📦 Entrega:</b> '+proteger(c.descricaoEncomenda||'encomenda')+'</p>';
 if(c.filtroAr)h+='<p><b>❄️ Pediu ar-condicionado</b></p>';
+if(c.silencioso)h+='<p><b>🤫 Modo silencioso: passageiro não quer conversar</b></p>';
 h+=c.pagamento=='dinheiro'?'<p><b>💵 Dinheiro</b>'+(Number(c.trocoPara||0)>Number(c.valor)?' • troco de '+dinheiro(c.trocoPara-c.valor):'')+
 '<br><small>Você recebe o total e os 20% saem da tua carteira</small></p>'
 :'<p><b>💸 Pix adiantado, já pago</b><br><small>Teus 80% caem na carteira ao finalizar</small></p>';
