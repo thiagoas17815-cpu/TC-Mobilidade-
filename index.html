@@ -16,6 +16,7 @@ body{font-family:Arial,sans-serif;margin:0;background:#eef1f4;color:#17202a}
 h1{font-size:24px;margin:0 0 4px;color:#0b3d2e}
 h2{font-size:18px;margin:18px 0 10px}
 input,select{width:100%;padding:12px;margin-bottom:10px;font-size:16px;border:1px solid #cfd8dc;border-radius:10px;background:#fff}
+.numero{background:#fff8e1;border-color:#f9ab00}
 button{width:100%;padding:14px;font-size:17px;background:#007bff;color:#fff;border:none;border-radius:10px;margin-bottom:10px;font-weight:bold}
 #btnSolicitar{background:#12a150;display:none}
 #btnCancelar{background:#dc3545;display:none}
@@ -161,12 +162,15 @@ label{font-size:14px;font-weight:bold;color:#555}
 <input id="descricaoEncomenda" placeholder="O que vai entregar? (ex: sacola de roupas)" style="display:none">
 <label class="check"><input type="checkbox" id="filtroAr"> ❄️ Só motorista com ar-condicionado</label>
 <button id="btnLocalizacao" onclick="minhaLocalizacao()">📍 Usar minha localização (embarque)</button>
-<input id="origem" placeholder="Onde você está? (embarque)">
+<input id="origem" placeholder="Rua do embarque (sem o número)">
 <div id="sugOrigem" class="sugestoes"></div>
-<input id="parada" placeholder="Parada no caminho (opcional)">
+<input id="numeroOrigem" class="numero" placeholder="🏠 Número e complemento do embarque (ex: 123, casa azul)">
+<input id="parada" placeholder="Rua da parada (opcional, sem o número)">
 <div id="sugParada" class="sugestoes"></div>
-<input id="destino" placeholder="Para onde vai? (desembarque)">
+<input id="numeroParada" class="numero" placeholder="🏠 Número e complemento da parada">
+<input id="destino" placeholder="Rua do destino (sem o número)">
 <div id="sugDestino" class="sugestoes"></div>
+<input id="numeroDestino" class="numero" placeholder="🏠 Número e complemento do destino (ex: 456, apto 2)">
 <div class="linhaBotoes">
 <button onclick="usarSalvo('casa')">🏠 Casa</button>
 <button onclick="usarSalvo('trabalho')">💼 Trabalho</button>
@@ -896,10 +900,13 @@ marcadorOrigem=L.marker([lat,lon],{icon:pinoAzul}).addTo(meuMapa);
 meuMapa.setView([lat,lon],16);
 document.getElementById('origem').value='Minha localização atual';
 botao.textContent='📍 Usar minha localização (embarque)';
-fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat='+lat+'&lon='+lon)
+fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat='+lat+'&lon='+lon)
 .then(function(r){return r.json();})
 .then(function(dados){
 if(dados.display_name)document.getElementById('origem').value=dados.display_name;
+if(dados.address&&dados.address.house_number){
+document.getElementById('numeroOrigem').value=dados.address.house_number;
+}
 })
 .catch(function(){});
 },function(){
@@ -907,21 +914,33 @@ alert('Não consegui pegar localização. Permite o acesso no navegador e tenta 
 botao.textContent='📍 Usar minha localização (embarque)';
 },{enableHighAccuracy:true,timeout:15000});
 }
-function buscarEndereco(texto,caixa,campo,guardar){
-if(texto.length<4){caixa.innerHTML='';return;}
+function numeroDigitado(texto){
+let achado=texto.match(/,\s*(\d{1,6}[A-Za-z]?)\b/)||texto.match(/\s(\d{1,6}[A-Za-z]?)\s*$/);
+return achado?achado[1]:'';
+}
+function limparPraBusca(texto){
+return texto.replace(/,\s*\d{1,6}[A-Za-z]?\b/,'').replace(/\s\d{1,6}[A-Za-z]?\s*$/,'').trim();
+}
+function buscarEndereco(texto,caixa,campo,guardar,campoNumero){
+let busca=limparPraBusca(texto);
+if(busca.length<4){caixa.innerHTML='';return;}
 caixa.innerHTML='<div>Buscando...</div>';
-fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&q='+encodeURIComponent(texto))
+fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&addressdetails=1&viewbox=-38.80,-3.50,-38.20,-4.20&bounded=0&q='+encodeURIComponent(busca))
 .then(function(r){return r.json();})
 .then(function(lista){
 caixa.innerHTML='';
-if(lista.length===0){caixa.innerHTML='<div>Nada encontrado</div>';return;}
+if(lista.length===0){caixa.innerHTML='<div>Nada encontrado. Confere o nome da rua e a cidade.</div>';return;}
 lista.forEach(function(lugar){
 let item=document.createElement('div');
 item.textContent=lugar.display_name;
 item.onclick=function(){
+let numero=numeroDigitado(campo.value);
+if(lugar.address&&lugar.address.house_number)numero=lugar.address.house_number;
+if(campoNumero&&numero&&!campoNumero.value)campoNumero.value=numero;
 campo.value=lugar.display_name;
 guardar({lat:parseFloat(lugar.lat),lon:parseFloat(lugar.lon)});
 caixa.innerHTML='';
+if(campoNumero&&!campoNumero.value)campoNumero.focus();
 };
 caixa.appendChild(item);
 });
@@ -931,22 +950,29 @@ caixa.appendChild(item);
 let campoOrigem=document.getElementById('origem');
 let campoParada=document.getElementById('parada');
 let campoDestino=document.getElementById('destino');
+let campoNumeroOrigem=document.getElementById('numeroOrigem');
+let campoNumeroParada=document.getElementById('numeroParada');
+let campoNumeroDestino=document.getElementById('numeroDestino');
+function enderecoCompleto(campo,campoNumero){
+let numero=campoNumero.value.trim();
+return campo.value+(numero?(' - Nº '+numero):'');
+}
 campoOrigem.addEventListener('input',function(){
 pontoOrigem=null;clearTimeout(esperaOrigem);
 esperaOrigem=setTimeout(function(){
-buscarEndereco(campoOrigem.value,document.getElementById('sugOrigem'),campoOrigem,function(p){pontoOrigem=p;});
+buscarEndereco(campoOrigem.value,document.getElementById('sugOrigem'),campoOrigem,function(p){pontoOrigem=p;},campoNumeroOrigem);
 },800);
 });
 campoParada.addEventListener('input',function(){
 pontoParada=null;clearTimeout(esperaParada);
 esperaParada=setTimeout(function(){
-buscarEndereco(campoParada.value,document.getElementById('sugParada'),campoParada,function(p){pontoParada=p;});
+buscarEndereco(campoParada.value,document.getElementById('sugParada'),campoParada,function(p){pontoParada=p;},campoNumeroParada);
 },800);
 });
 campoDestino.addEventListener('input',function(){
 pontoDestino=null;clearTimeout(esperaDestino);
 esperaDestino=setTimeout(function(){
-buscarEndereco(campoDestino.value,document.getElementById('sugDestino'),campoDestino,function(p){pontoDestino=p;});
+buscarEndereco(campoDestino.value,document.getElementById('sugDestino'),campoDestino,function(p){pontoDestino=p;},campoNumeroDestino);
 },800);
 });
 function enderecosSalvos(){
@@ -955,14 +981,15 @@ return JSON.parse(localStorage.getItem('enderecosSalvos')||'{}');
 function salvarEndereco(tipo){
 if(!pontoDestino){alert('Escolhe o destino na lista primeiro, depois salva');return;}
 let salvos=enderecosSalvos();
-salvos[tipo]={texto:campoDestino.value,lat:pontoDestino.lat,lon:pontoDestino.lon};
+salvos[tipo]={texto:campoDestino.value,numero:campoNumeroDestino.value,lat:pontoDestino.lat,lon:pontoDestino.lon};
 localStorage.setItem('enderecosSalvos',JSON.stringify(salvos));
-alert((tipo==='casa'?'🏠 Casa':'💼 Trabalho')+' salvo!');
+alert((tipo==='casa'?'🏠 Casa':'💼 Trabalho')+' salvo com número!');
 }
 function usarSalvo(tipo){
 let salvo=enderecosSalvos()[tipo];
 if(!salvo){alert('Ainda não tem endereço salvo. Escolhe o destino e toca em salvar.');return;}
 campoDestino.value=salvo.texto;
+campoNumeroDestino.value=salvo.numero||'';
 pontoDestino={lat:salvo.lat,lon:salvo.lon};
 meuMapa.setView([salvo.lat,salvo.lon],15);
 }
@@ -1265,7 +1292,9 @@ servico:servico,descricaoEncomenda:descricao,
 pagamento:pagamento,trocoPara:trocoPara||null,
 filtroAr:document.getElementById('filtroAr').checked,
 foto:perfil.foto||'',notaMediaPassageiro:minhaNota,
-origem:campoOrigem.value,parada:campoParada.value,destino:campoDestino.value,
+origem:enderecoCompleto(campoOrigem,campoNumeroOrigem),
+parada:campoParada.value.trim()?enderecoCompleto(campoParada,campoNumeroParada):'',
+destino:enderecoCompleto(campoDestino,campoNumeroDestino),
 origemLat:pontoOrigem.lat,origemLon:pontoOrigem.lon,
 paradaLat:pontoParada?pontoParada.lat:null,paradaLon:pontoParada?pontoParada.lon:null,
 destinoLat:pontoDestino.lat,destinoLon:pontoDestino.lon,
