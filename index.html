@@ -22,6 +22,7 @@ button{width:100%;padding:14px;font-size:17px;background:#007bff;color:#fff;bord
 #resultado{font-size:18px;font-weight:bold;margin:12px 0}
 #detalhePreco{font-size:14px;color:#555;margin:-6px 0 12px}
 #status{font-size:17px;font-weight:bold;color:#28a745;margin:12px 0;display:none}
+#aoVivoInfo{display:none;background:#e8f5e9;border-radius:8px;padding:10px;font-size:16px;font-weight:bold;margin:0 0 12px}
 .sugestoes{background:#fff;border:1px solid #ddd;border-radius:8px;margin-top:-6px;margin-bottom:10px}
 .sugestoes div{padding:10px;border-bottom:1px solid #eee;font-size:14px}
 #mapa{height:380px;width:100%}
@@ -115,6 +116,7 @@ a.botao{display:block;text-align:center;padding:14px;font-size:17px;background:#
 <div id="detalhePreco"></div>
 <button id="btnSolicitar" onclick="solicitar()">Solicitar corrida</button>
 <div id="status">Procurando motorista...</div>
+<div id="aoVivoInfo"></div>
 <div id="cardMotorista"></div>
 <div id="chatPassageiro" class="chat">
 <p style="margin:0 0 10px"><b>💬 Conversa com o motorista</b></p>
@@ -415,12 +417,13 @@ let meuMapa=L.map('mapa').setView([-3.97,-38.52],12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(meuMapa);
 setTimeout(function(){meuMapa.invalidateSize();},500);
 let pontoOrigem=null,pontoDestino=null;
-let rotaDesenhada=null,marcadorOrigem=null,marcadorDestino=null,marcadorCarro=null;
+let rotaDesenhada=null,marcadorOrigem=null,marcadorDestino=null,marcadorCarro=null,rotaAoVivo=null;
 let kmCorrida=0,valorCorrida=0,minutosCorrida=0,ganhoMotorista=0,taxaApp=0;
 let esperaOrigem=null,esperaDestino=null;
 let corridaAtual=null;
 let notaEscolhida=0;
 let chavePixAtual='';
+let ultimaRotaAoVivo=0;
 function iconePino(cor){
 let svg='<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 24 24"><path fill="'+cor+'" stroke="#fff" stroke-width="1" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';
 return L.divIcon({className:'',html:'<div style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))">'+svg+'</div>',iconSize:[38,38],iconAnchor:[19,36]});
@@ -551,6 +554,47 @@ alert('Chave Pix copiada! 💸');
 prompt('Copia a chave Pix:',chavePixAtual);
 }
 }
+function atualizarAoVivo(c){
+let info=document.getElementById('aoVivoInfo');
+let ativo=(c.status==='aceita'||c.status==='chegou'||c.status==='em_viagem');
+if(!ativo||!c.motoristaLat||!c.motoristaLon){
+if(c.status==='finalizada'||c.status==='cancelada'){
+info.style.display='none';
+if(rotaAoVivo){meuMapa.removeLayer(rotaAoVivo);rotaAoVivo=null;}
+}
+return;
+}
+if(!marcadorCarro){
+marcadorCarro=L.marker([c.motoristaLat,c.motoristaLon],{icon:iconeCarro}).addTo(meuMapa);
+}else{
+marcadorCarro.setLatLng([c.motoristaLat,c.motoristaLon]);
+}
+let alvoLat=(c.status==='em_viagem')?c.destinoLat:c.origemLat;
+let alvoLon=(c.status==='em_viagem')?c.destinoLon:c.origemLon;
+info.style.display='block';
+if(c.status==='chegou'){
+info.textContent='🚗 Motorista chegou no local de embarque';
+return;
+}
+if(Date.now()-ultimaRotaAoVivo<8000)return;
+ultimaRotaAoVivo=Date.now();
+fetch('https://router.project-osrm.org/route/v1/driving/'+c.motoristaLon+','+c.motoristaLat+';'+alvoLon+','+alvoLat+'?overview=full&geometries=geojson')
+.then(function(r){return r.json();})
+.then(function(dados){
+let rota=dados.routes[0];
+let km=rota.distance/1000;
+let min=Math.max(1,Math.round(rota.duration/60));
+if(c.status==='em_viagem'){
+info.textContent='🚗 Em viagem: faltam '+km.toFixed(1)+' km • '+min+' min pro destino';
+}else{
+info.textContent='🚗 Motorista a '+km.toFixed(1)+' km • chega em '+min+' min';
+}
+if(rotaAoVivo)meuMapa.removeLayer(rotaAoVivo);
+rotaAoVivo=L.geoJSON(rota.geometry,{style:{color:'#28a745',weight:6}}).addTo(meuMapa);
+meuMapa.fitBounds(rotaAoVivo.getBounds(),{padding:[40,40]});
+})
+.catch(function(){});
+}
 function solicitar(){
 if(!perfil){abrirCadastro();return;}
 calcularMinhaNota(function(minhaNota){
@@ -571,6 +615,7 @@ document.getElementById('status').textContent='Procurando motorista...';
 document.getElementById('status').style.display='block';
 document.getElementById('btnCancelar').style.display='block';
 document.getElementById('pixBox').style.display='none';
+document.getElementById('aoVivoInfo').style.display='none';
 document.getElementById('mensagensPassageiro').innerHTML='';
 corridaAtual.child('mensagens').on('child_added',function(foto){
 let caixa=document.getElementById('mensagensPassageiro');
@@ -582,6 +627,10 @@ let c=foto.val();
 if(!c)return;
 if(c.status==='aceita')document.getElementById('status').textContent='Motorista aceitou! Ele está a caminho 🚗';
 if(c.status==='chegou')document.getElementById('status').textContent='Motorista chegou no local!';
+if(c.status==='em_viagem'){
+document.getElementById('status').textContent='Viagem iniciada! Boa viagem 🚗';
+document.getElementById('btnCancelar').style.display='none';
+}
 if(c.status==='finalizada'){
 document.getElementById('status').textContent='Corrida finalizada. Obrigado!';
 document.getElementById('btnCancelar').style.display='none';
@@ -604,13 +653,7 @@ card.style.display='block';
 card.innerHTML='<div class="pessoa"><img class="fotoPessoa" src="'+(c.motoristaFoto||'')+'"><div><b>'+c.motoristaNome+'</b><br>Motorista '+textoNota(c.notaMediaMotorista)+carro+'</div></div>';
 document.getElementById('chatPassageiro').style.display='block';
 }
-if(c.motoristaLat&&c.motoristaLon&&(c.status==='aceita'||c.status==='chegou')){
-if(!marcadorCarro){
-marcadorCarro=L.marker([c.motoristaLat,c.motoristaLon],{icon:iconeCarro}).addTo(meuMapa);
-}else{
-marcadorCarro.setLatLng([c.motoristaLat,c.motoristaLon]);
-}
-}
+atualizarAoVivo(c);
 });
 });
 }
@@ -648,6 +691,7 @@ document.getElementById('avaliacao').innerHTML='<b>Obrigado pela avaliação! �
 function cancelar(){
 if(corridaAtual)corridaAtual.child('status').set('cancelada');
 document.getElementById('status').style.display='none';
+document.getElementById('aoVivoInfo').style.display='none';
 document.getElementById('btnCancelar').style.display='none';
 document.getElementById('cardMotorista').style.display='none';
 document.getElementById('chatPassageiro').style.display='none';
@@ -660,7 +704,7 @@ if(rastreandoId===id||!navigator.geolocation)return;
 pararRastreio();
 rastreandoId=id;
 rastreioWatch=navigator.geolocation.watchPosition(function(pos){
-if(Date.now()-ultimoEnvioLocal<4000)return;
+if(Date.now()-ultimoEnvioLocal<3000)return;
 ultimoEnvioLocal=Date.now();
 banco.ref('corridas/'+id).update({
 motoristaLat:pos.coords.latitude,
@@ -690,6 +734,7 @@ pararRastreio();
 banco.ref('corridas/'+id).update({status:'finalizada',notaPassageiro:notasPassageiro[id]||5,finalizadaEm:Date.now()});
 }else{
 banco.ref('corridas/'+id+'/status').set(status);
+iniciarRastreio(id);
 }
 }
 let chats={};
@@ -725,7 +770,11 @@ let mapa=L.map(elemento,{zoomControl:false,attributionControl:false});
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapa);
 L.marker([c.origemLat,c.origemLon],{icon:pinoAzul}).addTo(mapa);
 L.marker([c.destinoLat,c.destinoLon],{icon:pinoVermelho}).addTo(mapa);
+if(c.motoristaLat&&c.motoristaLon){
+L.marker([c.motoristaLat,c.motoristaLon],{icon:iconeCarro}).addTo(mapa);
+}
 let limites=L.latLngBounds([[c.origemLat,c.origemLon],[c.destinoLat,c.destinoLon]]);
+if(c.motoristaLat&&c.motoristaLon)limites.extend([c.motoristaLat,c.motoristaLon]);
 mapa.fitBounds(limites,{padding:[35,35]});
 setTimeout(function(){mapa.invalidateSize();mapa.fitBounds(limites,{padding:[35,35]});},300);
 function desenharRota(geo){
@@ -746,6 +795,13 @@ desenharRota(rotasCache[id]);
 function ganhoDaCorrida(c){
 if(c.ganhoMotorista)return Number(c.ganhoMotorista);
 return Number(c.valor)*0.80;
+}
+function nomeStatus(s){
+if(s==='procurando')return 'Procurando motorista';
+if(s==='aceita')return 'A caminho do passageiro';
+if(s==='chegou')return 'Chegou no embarque';
+if(s==='em_viagem')return 'Em viagem pro destino';
+return s;
 }
 function renderHistoricos(todas){
 if(!perfil)return;
@@ -793,6 +849,7 @@ tocarAlerta();
 corridasConhecidas[id]=true;
 if(c.status==='finalizada'||c.status==='cancelada'||c.status==='recusada')return;
 temCorrida=true;
+let emAndamento=(c.status==='aceita'||c.status==='chegou'||c.status==='em_viagem');
 let div=document.createElement('div');
 div.className='corrida';
 let html='';
@@ -802,12 +859,12 @@ html+='<p><b>Destino:</b> '+c.destino+'</p>';
 html+='<div id="mapa-'+id+'" class="mapaCorrida"></div>';
 html+='<p class="valor">'+c.km+' km'+(c.minutos?' • '+c.minutos+' min':'')+' - '+dinheiro(c.valor)+'</p>';
 html+='<p class="ganho">Você recebe: '+dinheiro(ganhoDaCorrida(c))+' <small style="color:#666">(app fica com '+dinheiro(Number(c.valor)*0.20)+')</small></p>';
-html+='<p><b>Status:</b> '+c.status+'</p>';
+html+='<p><b>Status:</b> '+nomeStatus(c.status)+'</p>';
 if(c.status==='procurando'){
 html+='<button class="aceitar" onclick="mudarStatus(\''+id+'\',\'aceita\')">Aceitar corrida</button>';
 html+='<button class="recusar" onclick="mudarStatus(\''+id+'\',\'recusada\')">Recusar</button>';
 }
-if(c.status==='aceita'||c.status==='chegou'){
+if(emAndamento){
 html+='<div class="chat"><p style="margin:0 0 10px"><b>💬 Conversa com o passageiro</b></p>';
 html+='<div id="chat-'+id+'" class="mensagens"></div>';
 html+='<div class="linhaChat"><input id="msg-'+id+'" placeholder="Digite sua mensagem">';
@@ -818,6 +875,9 @@ html+='<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?a
 html+='<button class="azul" onclick="mudarStatus(\''+id+'\',\'chegou\')">Cheguei no local</button>';
 }
 if(c.status==='chegou'){
+html+='<button class="aceitar" onclick="mudarStatus(\''+id+'\',\'em_viagem\')">▶️ Passageiro entrou, iniciar viagem</button>';
+}
+if(c.status==='em_viagem'){
 html+='<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+c.destinoLat+','+c.destinoLon+'">Levar ao destino</a>';
 html+='<p style="text-align:center"><b>Avalie o passageiro</b></p>';
 html+='<div class="estrelas" style="text-align:center" id="estrelas-'+id+'"></div>';
@@ -826,9 +886,9 @@ html+='<button class="aceitar" onclick="mudarStatus(\''+id+'\',\'finalizada\')">
 div.innerHTML=html;
 lista.appendChild(div);
 desenharMapaCorrida(c,id);
-if(c.status==='aceita'||c.status==='chegou'){escutarChat(id);}
-if((c.status==='aceita'||c.status==='chegou')&&perfil&&c.motoristaNome===perfil.nome){iniciarRastreio(id);}
-if(c.status==='chegou'){
+if(emAndamento){escutarChat(id);}
+if(emAndamento&&perfil&&c.motoristaNome===perfil.nome){iniciarRastreio(id);}
+if(c.status==='em_viagem'){
 desenharEstrelas(document.getElementById('estrelas-'+id),function(n){notasPassageiro[id]=n;});
 }
 });
