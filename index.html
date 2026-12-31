@@ -107,7 +107,7 @@ label{font-size:14px;font-weight:bold;color:#555}
 <div class="categoria" id="catMoto" onclick="selecionarCategoria('Moto')"><div class="icone">🏍️</div><b>Moto</b><span>Mais barato e rápido</span><span class="precoCat" id="precoMoto"></span></div>
 <div class="categoria selecionada" id="catEconomico" onclick="selecionarCategoria('Carro Econômico')"><div class="icone">🚗</div><b>Econômico</b><span>Carro pelo menor preço</span><span class="precoCat" id="precoEconomico"></span></div>
 <div class="categoria" id="catConforto" onclick="selecionarCategoria('Carro Conforto')"><div class="icone">🚙</div><b>Conforto</b><span>Mais espaçoso • +30%</span><span class="precoCat" id="precoConforto"></span></div></div>
-<select id="servico" onchange="$('descricaoEncomenda').style.display=this.value=='encomenda'?'block':'none'">
+<select id="servico" onchange="mostrarServico()">
 <option value="passageiro">🧍 Vou junto (passageiro)</option><option value="encomenda">📦 Só entrega (encomenda)</option></select>
 <input id="descricaoEncomenda" placeholder="O que vai entregar?" style="display:none">
 <label class="check"><input type="checkbox" id="filtroAr"> ❄️ Só motorista com ar-condicionado</label>
@@ -125,7 +125,6 @@ label{font-size:14px;font-weight:bold;color:#555}
 <option value="pix">💸 Pix adiantado (paga antes)</option><option value="dinheiro">💵 Dinheiro (paga pro motorista)</option></select>
 <input id="trocoPara" placeholder="Troco pra quanto? (ex: 50)" type="number" style="display:none">
 <label>📅 Agendar pra depois (opcional)</label><input id="agendamento" type="datetime-local">
-<button onclick="calcular()">Calcular corrida</button>
 <div id="resultado"></div><div id="detalhePreco"></div>
 <button id="btnSolicitar" onclick="solicitar()">Solicitar</button>
 <div id="status"></div><div id="aoVivoInfo"></div><div id="cardMotorista"></div>
@@ -221,9 +220,13 @@ function selecionarCategoria(cat){categoriaSelecionada=cat;
 $('catMoto').className='categoria'+(cat=='Moto'?' selecionada':'');
 $('catEconomico').className='categoria'+(cat=='Carro Econômico'?' selecionada':'');
 $('catConforto').className='categoria'+(cat=='Carro Conforto'?' selecionada':'');
-if(kmCorrida>0)atualizarPrecos()}
+if(kmCorrida>0)atualizarPrecos();mostrarServico()}
+function mostrarServico(){
+$('descricaoEncomenda').style.display=$('servico').value=='encomenda'?'block':'none';
+$('btnSolicitar').textContent=$('servico').value=='encomenda'?'Solicitar entrega 📦'
+:'Solicitar '+(categoriaSelecionada=='Moto'?'🏍️':'🚗')}
 function mostrarParada(){let q=$('querParada').checked;$('boxParada').style.display=q?'block':'none';
-if(q)$('parada').focus();else{$('parada').value='';$('numeroParada').value='';$('sugParada').innerHTML='';pontoParada=null}}
+if(q)$('parada').focus();else{$('parada').value='';$('numeroParada').value='';$('sugParada').innerHTML='';pontoParada=null;talvezCalcular()}}
 function mostrarCampoSenha(){let t=$('cadTipo').value;$('campoSenhaMotorista').style.display=(t=='motorista'||t=='ambos')?'block':'none'}
 function comprimir(arquivo,w,h,pronto){let img=new Image();img.onload=()=>{let cv=document.createElement('canvas');
 cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);pronto(cv.toDataURL('image/jpeg',.65))};
@@ -329,7 +332,7 @@ banco.ref('carteiras/'+chave+'/saldo').transaction(s=>Number(s||0)-valor).then((
 banco.ref('saques').push({motoristaNome:perfil.nome,motoristaChave:chave,pix:perfil.pix,valor:valor.toFixed(2),receber:(valor-3).toFixed(2),status:'pendente',hora:Date.now()});
 alert('✅ Saque pedido! Você recebe '+dinheiro(valor-3)+' assim que a TC pagar.')})}
 function salvarMeta(){let m=Number($('metaDia').value||0);if(!m)return alert('Coloca o valor da meta');
-localStorage.metaDia=m;alert('🎯 Meta de '+dinheiro(m)+' salva!');renderHistoricos(todas)}
+localStorage.metaDia=m;alert('🎯 Meta de '+dinheiro(m)+' salva!');renderHistoricos()}
 function verificarLembretes(){if(!perfil)return;let feitos=JSON.parse(localStorage.lembretesFeitos||'{}'),mudou=false;
 todasComId.forEach(c=>{if(c.status!='agendada'||!c.horaAgendada)return;let falta=c.horaAgendada-Date.now();
 if(falta<0||falta>1800000||feitos[c.id])return;
@@ -427,7 +430,8 @@ $('btnLocalizacao').textContent='📍 Buscando...';
 navigator.geolocation.getCurrentPosition(p=>{let lat=p.coords.latitude,lon=p.coords.longitude;
 pontoOrigem={lat,lon};if(mOrigem)meuMapa.removeLayer(mOrigem);
 mOrigem=L.marker([lat,lon],{icon:pinoAzul}).addTo(meuMapa);meuMapa.setView([lat,lon],16);
-$('origem').value='Minha localização atual';$('btnLocalizacao').textContent='📍 Usar minha localização (embarque)';
+$('origem').value='Minha localização atual';talvezCalcular();
+$('btnLocalizacao').textContent='📍 Usar minha localização (embarque)';
 fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat='+lat+'&lon='+lon)
 .then(r=>r.json()).then(d=>{if(d.display_name)$('origem').value=d.display_name;
 if(d.address&&d.address.house_number)$('numeroOrigem').value=d.address.house_number}).catch(()=>{})},
@@ -445,13 +449,16 @@ item.onclick=()=>{let num=numeroDigitado(campo.value);
 if(lugar.address&&lugar.address.house_number)num=lugar.address.house_number;
 if(num&&!campoNum.value)campoNum.value=num;
 campo.value=lugar.display_name;guardar({lat:+lugar.lat,lon:+lugar.lon});caixa.innerHTML='';
-if(!campoNum.value)campoNum.focus()};caixa.appendChild(item)})})
+if(!campoNum.value)campoNum.focus();talvezCalcular()};caixa.appendChild(item)})})
 .catch(()=>caixa.innerHTML='<div>Busca falhou, tenta de novo</div>')}
 let campoOrigem=$('origem'),campoParada=$('parada'),campoDestino=$('destino');
 let numOrigem=$('numeroOrigem'),numParada=$('numeroParada'),numDestino=$('numeroDestino');
 let enderecoCompleto=(campo,num)=>campo.value+(num.value.trim()?' - Nº '+num.value.trim():'');
 function ligarBusca(campo,caixa,num,guardar,limpar){let espera;
-campo.addEventListener('input',()=>{limpar();clearTimeout(espera);
+campo.addEventListener('input',()=>{limpar();$('btnSolicitar').style.display='none';
+$('resultado').textContent='';$('detalhePreco').textContent='';
+$('precoMoto').textContent='';$('precoEconomico').textContent='';$('precoConforto').textContent='';
+clearTimeout(espera);
 espera=setTimeout(()=>buscarEndereco(campo.value,caixa,campo,guardar,num),800)})}
 ligarBusca(campoOrigem,$('sugOrigem'),numOrigem,p=>pontoOrigem=p,()=>pontoOrigem=null);
 ligarBusca(campoParada,$('sugParada'),numParada,p=>pontoParada=p,()=>pontoParada=null);
@@ -462,7 +469,8 @@ s[tipo]={texto:campoDestino.value,numero:numDestino.value,lat:pontoDestino.lat,l
 localStorage.enderecosSalvos=JSON.stringify(s);alert((tipo=='casa'?'🏠 Casa':'💼 Trabalho')+' salvo com número!')}
 function usarSalvo(tipo){let s=JSON.parse(localStorage.enderecosSalvos||'{}')[tipo];
 if(!s)return alert('Ainda não tem endereço salvo.');
-campoDestino.value=s.texto;numDestino.value=s.numero||'';pontoDestino={lat:s.lat,lon:s.lon};meuMapa.setView([s.lat,s.lon],15)}
+campoDestino.value=s.texto;numDestino.value=s.numero||'';pontoDestino={lat:s.lat,lon:s.lon};
+meuMapa.setView([s.lat,s.lon],15);talvezCalcular()}
 let emFortaleza=p=>p.lat>-3.90&&p.lat<-3.65&&p.lon>-38.65&&p.lon<-38.40;
 function calcularPreco(km,minutos,categoria){let cat=categoria||categoriaSelecionada,hora=new Date().getHours(),mult=1,motivos=[];
 if(cat=='Carro Conforto'){mult*=1.3;motivos.push('Conforto +30%')}
@@ -491,24 +499,26 @@ let preco=precos[categoriaSelecionada];valorCorrida=preco.valor;
 ganhoMotorista=valorCorrida*.8;taxaApp=valorCorrida*.2;
 $('resultado').textContent=(categoriaSelecionada=='Moto'?'🏍️':'🚗')+' '+categoriaSelecionada+' • '+kmCorrida.toFixed(1)+' km • '+Math.round(minutosCorrida)+' min - '+dinheiro(valorCorrida);
 $('detalhePreco').textContent=dinheiro(preco.taxaKm)+'/km'+(preco.motivos.length?' • '+preco.motivos.join(', '):' • preço normal')}
+function talvezCalcular(){
+if(pontoOrigem&&pontoDestino&&(!$('querParada').checked||pontoParada))
+setTimeout(calcular,300)}
 function calcular(){liberarSom();
-if(!pontoOrigem||!pontoDestino)return alert('Escolhe o endereço na lista de sugestões');
+if(!pontoOrigem||!pontoDestino)return;
 let quer=$('querParada').checked;
-if(quer&&!pontoParada)return alert('Escolhe a parada na lista ou desmarca a caixinha');
+if(quer&&!pontoParada)return;
 let pontos=pontoOrigem.lon+','+pontoOrigem.lat+';';
 if(quer&&pontoParada)pontos+=pontoParada.lon+','+pontoParada.lat+';';
 pontos+=pontoDestino.lon+','+pontoDestino.lat;
 fetch('https://router.project-osrm.org/route/v1/driving/'+pontos+'?overview=full&geometries=geojson')
 .then(r=>r.json()).then(d=>{kmCorrida=d.routes[0].distance/1000;minutosCorrida=d.routes[0].duration/60;
-atualizarPrecos();let btn=$('btnSolicitar');btn.style.display='block';
-btn.textContent=$('servico').value=='encomenda'?'Solicitar entrega 📦':'Solicitar '+(categoriaSelecionada=='Moto'?'🏍️':'🚗');
+atualizarPrecos();$('btnSolicitar').style.display='block';mostrarServico();
 [rotaDes,mOrigem,mParada,mDestino].forEach(m=>{if(m)meuMapa.removeLayer(m)});
 rotaDes=L.geoJSON(d.routes[0].geometry,{style:{color:'blue',weight:5}}).addTo(meuMapa);
 mOrigem=L.marker([pontoOrigem.lat,pontoOrigem.lon],{icon:pinoAzul}).addTo(meuMapa);
 if(quer&&pontoParada)mParada=L.marker([pontoParada.lat,pontoParada.lon],{icon:pinoAmarelo}).addTo(meuMapa);
 mDestino=L.marker([pontoDestino.lat,pontoDestino.lon],{icon:pinoVermelho}).addTo(meuMapa);
 meuMapa.invalidateSize();meuMapa.fitBounds(rotaDes.getBounds(),{padding:[35,35]})})
-.catch(()=>alert('Falhou ao calcular, tenta de novo'))}
+.catch(()=>{})}
 function campoPix(id,valor){return id+String(valor.length).padStart(2,'0')+valor}
 function crc16(texto){let crc=0xFFFF;for(let i=0;i<texto.length;i++){crc^=texto.charCodeAt(i)<<8;
 for(let j=0;j<8;j++){crc=(crc&0x8000)?(crc<<1)^0x1021:crc<<1;crc&=0xFFFF}}
