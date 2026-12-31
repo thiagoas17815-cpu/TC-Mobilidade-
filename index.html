@@ -112,8 +112,8 @@ label{font-size:14px;font-weight:bold;color:#555}
 <p style="margin:0 0 10px"><b>🔐 Dados de motorista</b></p>
 <input id="cadCpf" placeholder="Seu CPF (só números)" type="tel" inputmode="numeric" maxlength="14">
 <select id="cadVeiculo">
-<option value="carro">🚗 Meu veículo é carro</option>
-<option value="moto">🏍️ Meu veículo é moto</option>
+<option value="carro">🚗 Minha modalidade é carro</option>
+<option value="moto">🏍️ Minha modalidade é moto</option>
 </select>
 <select id="cadAr">
 <option value="nao">Sem ar-condicionado</option>
@@ -221,7 +221,7 @@ label{font-size:14px;font-weight:bold;color:#555}
 <div id="mapa"></div>
 </div>
 <div id="telaMotorista">
-<h1>Motorista 🚗</h1>
+<h1 id="tituloMotorista">Motorista 🚗</h1>
 <button id="btnOnline" onclick="alternarOnline()">🔴 Offline - tocar pra ficar online</button>
 <p id="vazio">Nenhuma corrida no momento. Deixa essa tela aberta.</p>
 <div id="lista"></div>
@@ -320,6 +320,13 @@ let categoriaSelecionada='Carro Econômico';
 let todasCorridasGlobal=[],todasComId=[],corridasPorId={},qtdOnlineGlobal=0,marcadoresOnline=[];
 let minhaPosicaoCache=null,ultimaPosicaoEm=0;
 let pixAdminGlobal='',saldoAtual=0,saquesPorId={};
+function minhaModalidade(){
+return (perfil&&perfil.veiculo==='moto')?'moto':'carro';
+}
+function categoriaCompativel(c){
+if(c.categoria==='Moto')return minhaModalidade()==='moto';
+return minhaModalidade()==='carro';
+}
 function selecionarCategoria(cat){
 categoriaSelecionada=cat;
 document.getElementById('catMoto').className='categoria'+(cat==='Moto'?' selecionada':'');
@@ -408,7 +415,7 @@ return embaralhar('nome'+(perfil?perfil.nome:''));
 }
 function gravarPresenca(){
 if(!perfil)return;
-let dados={nome:perfil.nome,online:motoristaOnline,hora:Date.now(),veiculo:perfil.veiculo||'carro'};
+let dados={nome:perfil.nome,online:motoristaOnline,hora:Date.now(),veiculo:minhaModalidade()};
 if(minhaPosicaoCache){dados.lat=minhaPosicaoCache.lat;dados.lon=minhaPosicaoCache.lon;}
 banco.ref('presenca/'+chavePresenca()).set(dados);
 }
@@ -430,6 +437,8 @@ botao.className=motoristaOnline?'ligado':'';
 botao.textContent=motoristaOnline?'🟢 Online - recebendo corridas':'🔴 Offline - tocar pra ficar online';
 document.getElementById('lista').style.display=motoristaOnline?'block':'none';
 document.getElementById('vazio').style.display=motoristaOnline?'block':'none';
+document.getElementById('tituloMotorista').textContent=
+(minhaModalidade()==='moto')?'Mototaxista 🏍️':'Motorista de carro 🚗';
 if(!motoristaOnline)document.getElementById('vazio').textContent='Você está offline.';
 }
 function alternarOnline(){
@@ -441,7 +450,7 @@ motoristaOnline=true;
 localStorage.setItem('motoristaOnline','sim');
 atualizarBotaoOnline();
 atualizarPresenca();
-alert('Você está online! Deixa essa tela aberta pra tocar corrida.');
+alert('Você está online na modalidade '+(minhaModalidade()==='moto'?'🏍️ moto':'🚗 carro')+'! Deixa essa tela aberta pra tocar corrida.');
 });
 return;
 }
@@ -463,7 +472,7 @@ document.getElementById('saldoCarteira').textContent=dinheiro(saldoAtual);
 let box=document.getElementById('saldoBox');
 box.className='saldoBox'+(saldoAtual<0?' negativo':'');
 document.getElementById('saldoAviso').textContent=(saldoAtual<0)
-?'⚠️ Você deve '+dinheiro(Math.abs(saldoAtual))+' de corridas em dinheiro. Vai ser descontado das próximas corridas no Pix.'
+?'⚠️ Você deve '+dinheiro(Math.abs(saldoAtual))+' de corridas em dinheiro. Vai ser descontado dos teus 80% nas próximas corridas no Pix.'
 :'Corrida no Pix adiantado cai aqui. Corrida em dinheiro desconta os 20% daqui.';
 });
 }
@@ -497,7 +506,7 @@ if(c.status!=='agendada'||!c.horaAgendada)return;
 let falta=c.horaAgendada-Date.now();
 if(falta<0||falta>30*60*1000)return;
 let souPassageiro=(c.nome===perfil.nome);
-let souMotorista=(motoristaOnline&&motoristaLiberado&&c.nome!==perfil.nome);
+let souMotorista=(motoristaOnline&&motoristaLiberado&&c.nome!==perfil.nome&&categoriaCompativel(c));
 if(!souPassageiro&&!souMotorista)return;
 if(feitos[c.id])return;
 feitos[c.id]=true;
@@ -531,20 +540,20 @@ if(botao)botao.disabled=false;
 });
 },1000);
 banco.ref('presenca').on('value',function(foto){
-let qtd=0;
+let qtd=0,qtdMoto=0,qtdCarro=0;
 let posicoes=[];
 foto.forEach(function(item){
 let p=item.val();
 if(p.online&&Date.now()-p.hora<70000){
 qtd++;
+if(p.veiculo==='moto')qtdMoto++;else qtdCarro++;
 if(p.lat&&p.lon)posicoes.push(p);
 }
 });
 qtdOnlineGlobal=qtd;
 let el=document.getElementById('disponibilidade');
 if(qtd===0){el.textContent='🔴 Nenhum motorista online no momento';el.style.color='#dc3545';}
-else if(qtd===1){el.textContent='🟢 1 motorista online';el.style.color='#12a150';}
-else{el.textContent='🟢 '+qtd+' motoristas online';el.style.color='#12a150';}
+else{el.textContent='🟢 Online: 🏍️ '+qtdMoto+' moto • 🚗 '+qtdCarro+' carro';el.style.color='#12a150';}
 if(typeof meuMapa!=='undefined'&&meuMapa){
 marcadoresOnline.forEach(function(m){meuMapa.removeLayer(m);});
 marcadoresOnline=[];
@@ -593,7 +602,7 @@ let c=corridasPorId[id];
 if(!c)return;
 let novoStatus=(c.horaAgendada&&c.horaAgendada>Date.now()+10*60*1000)?'agendada':'procurando';
 banco.ref('corridas/'+id).update({status:novoStatus,pagamentoConfirmado:true});
-alert('✅ Pagamento confirmado! Corrida liberada pros motoristas.');
+alert('✅ Pagamento confirmado! Corrida liberada pros motoristas da modalidade.');
 }
 function pagarSaque(id){
 banco.ref('saques/'+id+'/status').set('pago');
@@ -812,7 +821,7 @@ let pendentes=todasComId.filter(function(c){
 return c.status==='aguardando_pagamento'||c.status==='aguardando_confirmacao';
 });
 document.getElementById('admPagamentos').innerHTML=pendentes.length?pendentes.map(function(c){
-return '<div class="itemHistorico"><b>'+dinheiro(c.valor)+'</b> • '+proteger(c.nome)+(c.status==='aguardando_confirmacao'?' • <b>disse que já pagou</b>':' • ainda não avisou pagamento')+'<br>'+proteger(c.origem)+' ➡️ '+proteger(c.destino)+'<button class="aceitar" style="margin-top:8px" onclick="confirmarPagamento(\''+c.id+'\')">✅ Pix caiu, liberar corrida</button></div>';
+return '<div class="itemHistorico"><b>'+dinheiro(c.valor)+'</b> • '+proteger(c.nome)+' • '+((c.categoria==='Moto')?'🏍️ Moto':'🚗 Carro')+(c.status==='aguardando_confirmacao'?' • <b>disse que já pagou</b>':' • ainda não avisou pagamento')+'<br>'+proteger(c.origem)+' ➡️ '+proteger(c.destino)+'<button class="aceitar" style="margin-top:8px" onclick="confirmarPagamento(\''+c.id+'\')">✅ Pix caiu, liberar corrida</button></div>';
 }).join(''):'<p style="color:#666">Nenhum pagamento esperando.</p>';
 let agora=new Date();
 let inicioHoje=new Date(agora.getFullYear(),agora.getMonth(),agora.getDate()).getTime();
@@ -1345,20 +1354,15 @@ function mudarStatus(id,status){
 if(status==='aceita'){
 if(!perfil){abrirCadastro();return;}
 let c=corridasPorId[id];
-let meuVeiculo=perfil.veiculo||'carro';
-if(c){
-if(c.categoria==='Moto'&&meuVeiculo!=='moto'){
-alert('🏍️ Essa corrida é de moto. Teu veículo no Perfil tá como carro.');
+if(c&&!categoriaCompativel(c)){
+alert(c.categoria==='Moto'
+?'🏍️ Essa corrida é de moto. Tua modalidade é carro.'
+:'🚗 Essa corrida é de carro. Tua modalidade é moto.');
 return;
 }
-if(c.categoria!=='Moto'&&meuVeiculo!=='carro'){
-alert('🚗 Essa corrida é de carro. Teu veículo no Perfil tá como moto.');
-return;
-}
-if(c.filtroAr&&perfil.ar!=='sim'){
+if(c&&c.filtroAr&&perfil.ar!=='sim'){
 alert('❄️ O passageiro pediu só motorista com ar-condicionado. Se o teu tem, marca no 👤 Perfil.');
 return;
-}
 }
 banco.ref('bloqueados/'+chaveMotorista(perfil.cpf||'')).once('value',function(foto){
 if(foto.val()){alert('🚫 Sua conta de motorista está bloqueada.');return;}
@@ -1367,7 +1371,7 @@ banco.ref('corridas/'+id).update({
 status:'aceita',motoristaNome:perfil.nome,motoristaTelefone:perfil.telefone,
 motoristaChave:chaveMotorista(perfil.cpf),
 motoristaFoto:perfil.foto||'',notaMediaMotorista:minhaNota,
-motoristaVeiculo:meuVeiculo,motoristaAr:perfil.ar||'nao',
+motoristaVeiculo:minhaModalidade(),motoristaAr:perfil.ar||'nao',
 motoristaPlaca:perfil.placa||'',motoristaModelo:perfil.modelo||'',
 motoristaCor:perfil.cor||'',motoristaPix:perfil.pix||''
 });
@@ -1537,10 +1541,8 @@ corridasPorId[id]=c;
 if(c.status==='agendada'&&c.horaAgendada&&c.horaAgendada-Date.now()<15*60*1000){
 banco.ref('corridas/'+id+'/status').set('procurando');
 }
-if(!primeiraLeitura&&!corridasConhecidas[id]&&c.status==='procurando'&&motoristaOnline&&motoristaLiberado&&perfil&&c.nome!==perfil.nome){
-tocarAlerta();
-}
-if(!primeiraLeitura&&statusAnteriores[id]&&statusAnteriores[id]!=='procurando'&&c.status==='procurando'&&motoristaOnline&&motoristaLiberado&&perfil&&c.nome!==perfil.nome){
+let praMim=motoristaOnline&&motoristaLiberado&&perfil&&c.nome!==perfil.nome&&categoriaCompativel(c);
+if(!primeiraLeitura&&praMim&&c.status==='procurando'&&(!corridasConhecidas[id]||statusAnteriores[id]!=='procurando')){
 tocarAlerta();
 }
 if(!primeiraLeitura&&statusAnteriores[id]&&statusAnteriores[id]!=='cancelada'&&c.status==='cancelada'&&perfil&&c.motoristaNome===perfil.nome){
@@ -1552,6 +1554,7 @@ corridasConhecidas[id]=true;
 statusAnteriores[id]=c.status;
 if(c.status==='finalizada'||c.status==='cancelada'||c.status==='cancelada_espera'||c.status==='recusada')return;
 if(c.status==='aguardando_pagamento'||c.status==='aguardando_confirmacao')return;
+if(!categoriaCompativel(c))return;
 temCorrida=true;
 let emAndamento=(c.status==='aceita'||c.status==='chegou'||c.status==='em_viagem');
 let div=document.createElement('div');
@@ -1631,7 +1634,8 @@ verificarLembretes();
 atualizarBotaoOnline();
 if(motoristaOnline){
 document.getElementById('vazio').style.display=temCorrida?'none':'block';
-document.getElementById('vazio').textContent='Nenhuma corrida no momento. Deixa essa tela aberta.';
+document.getElementById('vazio').textContent=
+'Nenhuma corrida de '+(minhaModalidade()==='moto'?'🏍️ moto':'🚗 carro')+' no momento. Deixa essa tela aberta.';
 }
 });
 atualizarBotaoOnline();
