@@ -411,4 +411,151 @@ function solicitar() {
       if (c.status === 'chegou') document.getElementById('status').textContent = 'Motorista chegou no local!';
       if (c.status === 'finalizada') {
         document.getElementById('status').textContent = 'Corrida finalizada. Obrigado!';
-        document.get
+        document.getElementById('btnCancelar').style.display = 'none';
+        if (!c.notaMotorista) document.getElementById('avaliacao').style.display = 'block';
+      }
+      if (c.status === 'recusada') document.getElementById('status').textContent = 'Sem motorista no momento 😕';
+      if (c.motoristaNome) {
+        let card = document.getElementById('cardMotorista');
+        card.style.display = 'block';
+        card.innerHTML = `<div class="pessoa"><img class="fotoPessoa" src="${c.motoristaFoto || ''}"><div><b>${c.motoristaNome}</b><br>Motorista ${textoNota(c.notaMediaMotorista)}</div></div>`;
+        document.getElementById('chatPassageiro').style.display = 'block';
+      }
+    });
+  });
+}
+
+function enviarMensagemPassageiro() {
+  let campo = document.getElementById('textoPassageiro');
+  let texto = campo.value.trim();
+  if (!texto || !corridaAtual) return;
+  corridaAtual.child('mensagens').push({ de: 'passageiro', nome: perfil.nome, texto, hora: Date.now() });
+  campo.value = '';
+}
+document.getElementById('textoPassageiro').addEventListener('keydown', e => {
+  if (e.key === 'Enter') enviarMensagemPassageiro();
+});
+
+function desenharEstrelas(caixa, aoClicar) {
+  caixa.innerHTML = '';
+  for (let i = 1; i <= 5; i++) {
+    let s = document.createElement('span');
+    s.textContent = '★';
+    s.onclick = () => {
+      aoClicar(i);
+      [...caixa.children].forEach((el, idx) => el.className = idx < i ? 'marcada' : '');
+    };
+    caixa.appendChild(s);
+  }
+}
+desenharEstrelas(document.getElementById('estrelasPassageiro'), n => notaEscolhida = n);
+
+function enviarNotaMotorista() {
+  if (!notaEscolhida) { alert('Toca nas estrelas pra dar a nota'); return; }
+  corridaAtual.child('notaMotorista').set(notaEscolhida);
+  document.getElementById('avaliacao').innerHTML = '<b>Obrigado pela avaliação! ⭐</b>';
+}
+
+function cancelar() {
+  if (corridaAtual) corridaAtual.child('status').set('cancelada');
+  document.getElementById('status').style.display = 'none';
+  document.getElementById('btnCancelar').style.display = 'none';
+  document.getElementById('cardMotorista').style.display = 'none';
+  document.getElementById('chatPassageiro').style.display = 'none';
+  document.getElementById('btnSolicitar').style.display = 'block';
+}
+
+let notasPassageiro = {};
+function mudarStatus(id, status) {
+  if (status === 'aceita') {
+    if (!perfil) { abrirCadastro(); return; }
+    calcularMinhaNota(minhaNota => {
+      banco.ref('corridas/' + id).update({
+        status: 'aceita', motoristaNome: perfil.nome,
+        motoristaFoto: perfil.foto || '', notaMediaMotorista: minhaNota
+      });
+    });
+  } else if (status === 'finalizada') {
+    banco.ref('corridas/' + id).update({
+      status: 'finalizada', notaPassageiro: notasPassageiro[id] || 5
+    });
+  } else {
+    banco.ref('corridas/' + id + '/status').set(status);
+  }
+}
+
+let chats = {};
+function desenharChatMotorista(id) {
+  let caixa = document.getElementById('chat-' + id);
+  if (!caixa) return;
+  caixa.innerHTML = (chats[id] || []).map(m => bolhaHTML(m, 'motorista')).join('');
+  caixa.scrollTop = caixa.scrollHeight;
+}
+function escutarChat(id) {
+  if (chats[id]) { desenharChatMotorista(id); return; }
+  chats[id] = [];
+  banco.ref('corridas/' + id + '/mensagens').on('child_added', foto => {
+    chats[id].push(foto.val());
+    desenharChatMotorista(id);
+  });
+}
+function enviarMensagemMotorista(id) {
+  let campo = document.getElementById('msg-' + id);
+  let texto = campo.value.trim();
+  if (!texto) return;
+  banco.ref('corridas/' + id + '/mensagens').push({ de: 'motorista', nome: perfil.nome, texto, hora: Date.now() });
+  campo.value = '';
+}
+
+banco.ref('corridas').on('value', foto => {
+  let lista = document.getElementById('lista');
+  lista.innerHTML = '';
+  let temCorrida = false;
+  foto.forEach(item => {
+    let c = item.val(); let id = item.key;
+    if (c.status === 'finalizada' || c.status === 'cancelada' || c.status === 'recusada') return;
+    temCorrida = true;
+    let div = document.createElement('div');
+    div.className = 'corrida';
+    div.innerHTML = `
+      <div class="pessoa"><img class="fotoPessoa" src="${c.foto || ''}"><div><b>${c.nome}</b><br>Passageiro ${textoNota(c.notaMediaPassageiro)}</div></div>
+      <p><b>Embarque:</b> ${c.origem}</p>
+      <p><b>Destino:</b> ${c.destino}</p>
+      <p class="valor">${c.km} km - R$ ${String(c.valor).replace('.', ',')}</p>
+      <p><b>Status:</b> ${c.status}</p>`;
+    if (c.status === 'procurando') {
+      div.innerHTML += `<button class="aceitar" onclick="mudarStatus('${id}','aceita')">Aceitar corrida</button>
+        <button class="recusar" onclick="mudarStatus('${id}','recusada')">Recusar</button>`;
+    }
+    if (c.status === 'aceita' || c.status === 'chegou') {
+      div.innerHTML += `
+        <div class="chat">
+          <p style="margin:0 0 10px;"><b>💬 Conversa com o passageiro</b></p>
+          <div id="chat-${id}" class="mensagens"></div>
+          <div class="linhaChat">
+            <input id="msg-${id}" placeholder="Digite sua mensagem">
+            <button onclick="enviarMensagemMotorista('${id}')">Enviar</button>
+          </div>
+        </div>`;
+    }
+    if (c.status === 'aceita') {
+      div.innerHTML += `<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.origemLat},${c.origemLon}">Ir buscar passageiro</a>
+        <button class="azul" onclick="mudarStatus('${id}','chegou')">Cheguei no local</button>`;
+    }
+    if (c.status === 'chegou') {
+      div.innerHTML += `<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.destinoLat},${c.destinoLon}">Levar ao destino</a>
+        <p style="text-align:center;"><b>Avalie o passageiro</b></p>
+        <div class="estrelas" style="text-align:center;" id="estrelas-${id}"></div>
+        <button class="aceitar" onclick="mudarStatus('${id}','finalizada')">Finalizar corrida</button>`;
+    }
+    lista.appendChild(div);
+    if (c.status === 'aceita' || c.status === 'chegou') escutarChat(id);
+    if (c.status === 'chegou') {
+      desenharEstrelas(document.getElementById('estrelas-' + id), n => notasPassageiro[id] = n);
+    }
+  });
+  document.getElementById('vazio').style.display = temCorrida ? 'none' : 'block';
+});
+</script>
+</body>
+</html>
