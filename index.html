@@ -1011,7 +1011,13 @@ taxaKm=teto;
 motivos.push('teto de '+dinheiro(teto)+'/km');
 }
 if(taxaKm<base)taxaKm=base;
-return {valor:km*taxaKm,taxaKm:taxaKm,motivos:motivos};
+let valor=km*taxaKm;
+let minimo=(categoriaSelecionada==='Moto')?5:7;
+if(km<=5&&valor<minimo){
+valor=minimo;
+motivos.push('mínimo de '+dinheiro(minimo)+' até 5 km');
+}
+return {valor:valor,taxaKm:taxaKm,motivos:motivos};
 }
 function calcular(){
 liberarSom();
