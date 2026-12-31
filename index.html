@@ -100,6 +100,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
+const SENHA_MOTORISTA = "1234";
+let motoristaLiberado = sessionStorage.getItem('motoristaLiberado') === 'sim';
+
 firebase.initializeApp({
   apiKey: "AIzaSyCZSmXNcfSpfcAb9KkP99Glcx6-i7kVpHI",
   authDomain: "thiago-mobilidade-db4a1.firebaseapp.com",
@@ -175,6 +178,15 @@ function salvarCadastro() {
 if (!perfil) abrirCadastro();
 
 function mostrar(tela) {
+  if (tela === 'motorista' && !motoristaLiberado) {
+    let senha = prompt('🔐 Digite a senha do motorista:');
+    if (senha !== SENHA_MOTORISTA) {
+      alert('Senha incorreta');
+      return;
+    }
+    motoristaLiberado = true;
+    sessionStorage.setItem('motoristaLiberado', 'sim');
+  }
   document.getElementById('telaPassageiro').style.display = tela === 'passageiro' ? 'block' : 'none';
   document.getElementById('telaMotorista').style.display = tela === 'motorista' ? 'block' : 'none';
   document.getElementById('abaPassageiro').className = tela === 'passageiro' ? 'ativo' : '';
