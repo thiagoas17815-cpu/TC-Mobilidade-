@@ -6,555 +6,524 @@
 <title>TC Mobilidade</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  body { font-family: Arial, sans-serif; margin: 0; background: #f2f2f2; }
-  .topo { background: #111; padding: 12px; display: flex; gap: 10px; }
-  .topo button { flex: 1; padding: 12px; font-size: 15px; border: none; border-radius: 8px; background: #333; color: white; margin: 0; }
-  .topo button.ativo { background: #28a745; }
-  .caixa { background: white; padding: 16px; }
-  h1 { font-size: 22px; margin: 0 0 12px; }
-  input, select { width: 100%; padding: 12px; margin-bottom: 10px; font-size: 16px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 8px; background: white; }
-  button { width: 100%; padding: 14px; font-size: 17px; background: #007bff; color: white; border: none; border-radius: 8px; margin-bottom: 10px; }
-  #btnSolicitar { background: #28a745; display: none; }
-  #btnCancelar { background: #dc3545; display: none; }
-  #resultado { font-size: 18px; font-weight: bold; margin: 12px 0; }
-  #status { font-size: 17px; font-weight: bold; color: #28a745; margin: 12px 0; display: none; }
-  .sugestoes { background: white; border: 1px solid #ddd; border-radius: 8px; margin-top: -6px; margin-bottom: 10px; }
-  .sugestoes div { padding: 10px; border-bottom: 1px solid #eee; font-size: 14px; }
-  #mapa { height: 380px; width: 100%; }
-  #telaMotorista { display: none; padding: 16px; }
-  .corrida { background: white; padding: 16px; border-radius: 10px; margin-bottom: 14px; }
-  .corrida p { margin: 6px 0; font-size: 15px; }
-  .valor { font-size: 20px; font-weight: bold; }
-  .aceitar { background: #28a745; }
-  .recusar { background: #dc3545; }
-  .azul { background: #007bff; }
-  a.botao { display: block; text-align: center; padding: 14px; font-size: 17px; background: #333; color: white; border-radius: 8px; text-decoration: none; margin-bottom: 10px; }
-  #vazio { color: #666; }
-  #telaCadastro { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: white; padding: 20px; overflow-y: auto; z-index: 9999; }
-  #fotoPreview { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; background: #ddd; display: block; margin: 0 auto 14px; }
-  .fotoPessoa { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; background: #ddd; vertical-align: middle; margin-right: 10px; }
-  .pessoa { display: flex; align-items: center; margin-bottom: 10px; }
-  .pessoa b { font-size: 17px; }
-  .nota { color: #f57c00; font-weight: bold; }
-  #cardMotorista { display: none; background: #e8f5e9; padding: 14px; border-radius: 10px; margin: 12px 0; }
-  #avaliacao { display: none; background: #fff8e1; padding: 14px; border-radius: 10px; margin: 12px 0; text-align: center; }
-  .estrelas { font-size: 38px; letter-spacing: 4px; }
-  .estrelas span { cursor: pointer; color: #ccc; }
-  .estrelas span.marcada { color: #ffb300; }
-  #minhaNota { text-align: center; font-size: 17px; font-weight: bold; margin-bottom: 14px; }
-  #campoSenhaMotorista { display: none; background: #fff8e1; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
-  .chat { background: #ece5dd; border-radius: 10px; padding: 10px; margin: 12px 0; }
-  .mensagens { max-height: 220px; overflow-y: auto; margin-bottom: 10px; }
-  .bolha { max-width: 80%; padding: 8px 12px; border-radius: 12px; margin-bottom: 8px; font-size: 15px; clear: both; }
-  .bolha.minha { background: #dcf8c6; float: right; }
-  .bolha.dele { background: white; float: left; }
-  .bolha small { display: block; color: #888; font-size: 11px; margin-top: 2px; }
-  .linhaChat { display: flex; gap: 8px; clear: both; }
-  .linhaChat input { flex: 1; margin: 0; }
-  .linhaChat button { width: auto; margin: 0; padding: 12px 18px; background: #28a745; }
-  #chatPassageiro { display: none; }
+body{font-family:Arial,sans-serif;margin:0;background:#f2f2f2}
+.topo{background:#111;padding:12px;display:flex;gap:10px}
+.topo button{flex:1;padding:12px;font-size:15px;border:none;border-radius:8px;background:#333;color:#fff;margin:0}
+.topo button.ativo{background:#28a745}
+.caixa{background:#fff;padding:16px}
+h1{font-size:22px;margin:0 0 12px}
+input,select{width:100%;padding:12px;margin-bottom:10px;font-size:16px;box-sizing:border-box;border:1px solid #ccc;border-radius:8px;background:#fff}
+button{width:100%;padding:14px;font-size:17px;background:#007bff;color:#fff;border:none;border-radius:8px;margin-bottom:10px}
+#btnSolicitar{background:#28a745;display:none}
+#btnCancelar{background:#dc3545;display:none}
+#resultado{font-size:18px;font-weight:bold;margin:12px 0}
+#status{font-size:17px;font-weight:bold;color:#28a745;margin:12px 0;display:none}
+.sugestoes{background:#fff;border:1px solid #ddd;border-radius:8px;margin-top:-6px;margin-bottom:10px}
+.sugestoes div{padding:10px;border-bottom:1px solid #eee;font-size:14px}
+#mapa{height:380px;width:100%}
+#telaMotorista{display:none;padding:16px}
+.corrida{background:#fff;padding:16px;border-radius:10px;margin-bottom:14px}
+.corrida p{margin:6px 0;font-size:15px}
+.valor{font-size:20px;font-weight:bold}
+.aceitar{background:#28a745}.recusar{background:#dc3545}.azul{background:#007bff}
+a.botao{display:block;text-align:center;padding:14px;font-size:17px;background:#333;color:#fff;border-radius:8px;text-decoration:none;margin-bottom:10px}
+#vazio{color:#666}
+#telaCadastro{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;padding:20px;overflow-y:auto;z-index:9999}
+#fotoPreview{width:120px;height:120px;border-radius:50%;object-fit:cover;background:#ddd;display:block;margin:0 auto 14px}
+.fotoPessoa{width:60px;height:60px;border-radius:50%;object-fit:cover;background:#ddd;margin-right:10px}
+.pessoa{display:flex;align-items:center;margin-bottom:10px}
+.pessoa b{font-size:17px}
+.nota{color:#f57c00;font-weight:bold}
+#cardMotorista{display:none;background:#e8f5e9;padding:14px;border-radius:10px;margin:12px 0}
+#avaliacao{display:none;background:#fff8e1;padding:14px;border-radius:10px;margin:12px 0;text-align:center}
+.estrelas{font-size:38px;letter-spacing:4px}
+.estrelas span{cursor:pointer;color:#ccc}
+.estrelas span.marcada{color:#ffb300}
+#minhaNota{text-align:center;font-size:17px;font-weight:bold;margin-bottom:14px}
+#campoSenhaMotorista{display:none;background:#fff8e1;padding:12px;border-radius:8px;margin-bottom:10px}
+.chat{background:#ece5dd;border-radius:10px;padding:10px;margin:12px 0}
+.mensagens{max-height:220px;overflow-y:auto;margin-bottom:10px}
+.bolha{max-width:80%;padding:8px 12px;border-radius:12px;margin-bottom:8px;font-size:15px;clear:both}
+.bolha.minha{background:#dcf8c6;float:right}
+.bolha.dele{background:#fff;float:left}
+.bolha small{display:block;color:#888;font-size:11px;margin-top:2px}
+.linhaChat{display:flex;gap:8px;clear:both}
+.linhaChat input{flex:1;margin:0}
+.linhaChat button{width:auto;margin:0;padding:12px 18px;background:#28a745}
+#chatPassageiro{display:none}
 </style>
 </head>
 <body>
-
 <div id="telaCadastro">
-  <h1>Meu cadastro</h1>
-  <img id="fotoPreview" alt="">
-  <input type="file" id="fotoInput" accept="image/*">
-  <input id="cadNome" placeholder="Seu nome completo">
-  <input id="cadTelefone" placeholder="Seu telefone / WhatsApp" type="tel">
-  <select id="cadTipo" onchange="mostrarCampoSenha()">
-    <option value="passageiro">Sou passageiro</option>
-    <option value="motorista">Sou motorista</option>
-    <option value="ambos">Sou os dois</option>
-  </select>
-  <div id="campoSenhaMotorista">
-    <p style="margin:0 0 10px;"><b>🔐 Dados de motorista</b></p>
-    <input id="cadCpf" placeholder="Seu CPF (só números)" type="tel" inputmode="numeric" maxlength="14">
-    <input id="cadSenhaAtual" placeholder="Senha atual (só pra trocar)" type="password" inputmode="numeric">
-    <input id="cadSenha" placeholder="Nova senha (mín. 4 números)" type="password" inputmode="numeric">
-    <input id="cadSenha2" placeholder="Repita a nova senha" type="password" inputmode="numeric">
-    <small>Primeira vez? Deixa a senha atual em branco e cria a nova. Não quer trocar? Deixa as senhas em branco.</small>
-  </div>
-  <div id="minhaNota"></div>
-  <button class="aceitar" onclick="salvarCadastro()">Salvar cadastro</button>
-  <button onclick="fecharCadastro()" style="background:#666;">Voltar</button>
+<h1>Meu cadastro</h1>
+<img id="fotoPreview" alt="">
+<input type="file" id="fotoInput" accept="image/*">
+<input id="cadNome" placeholder="Seu nome completo">
+<input id="cadTelefone" placeholder="Seu telefone / WhatsApp" type="tel">
+<select id="cadTipo" onchange="mostrarCampoSenha()">
+<option value="passageiro">Sou passageiro</option>
+<option value="motorista">Sou motorista</option>
+<option value="ambos">Sou os dois</option>
+</select>
+<div id="campoSenhaMotorista">
+<p style="margin:0 0 10px"><b>🔐 Dados de motorista</b></p>
+<input id="cadCpf" placeholder="Seu CPF (só números)" type="tel" inputmode="numeric" maxlength="14">
+<input id="cadSenhaAtual" placeholder="Senha atual (só pra trocar)" type="password" inputmode="numeric">
+<input id="cadSenha" placeholder="Nova senha (mín. 4 números)" type="password" inputmode="numeric">
+<input id="cadSenha2" placeholder="Repita a nova senha" type="password" inputmode="numeric">
+<small>Primeira vez? Deixa a senha atual em branco e cria a nova. Não quer trocar? Deixa as senhas em branco.</small>
 </div>
-
+<div id="minhaNota"></div>
+<button class="aceitar" onclick="salvarCadastro()">Salvar cadastro</button>
+<button onclick="fecharCadastro()" style="background:#666">Voltar</button>
+</div>
 <div class="topo">
-  <button id="abaPassageiro" class="ativo" onclick="mostrar('passageiro')">Passageiro</button>
-  <button id="abaMotorista" onclick="mostrar('motorista')">Motorista</button>
-  <button onclick="abrirCadastro()">👤 Perfil</button>
+<button id="abaPassageiro" class="ativo" onclick="mostrar('passageiro')">Passageiro</button>
+<button id="abaMotorista" onclick="mostrar('motorista')">Motorista</button>
+<button onclick="abrirCadastro()">👤 Perfil</button>
 </div>
-
 <div id="telaPassageiro">
-  <div class="caixa">
-    <h1>TC Mobilidade</h1>
-    <input id="origem" placeholder="Onde você está? (embarque)">
-    <div id="sugOrigem" class="sugestoes"></div>
-    <input id="destino" placeholder="Para onde vai? (desembarque)">
-    <div id="sugDestino" class="sugestoes"></div>
-    <button onclick="calcular()">Calcular corrida</button>
-    <div id="resultado"></div>
-    <button id="btnSolicitar" onclick="solicitar()">Solicitar corrida</button>
-    <div id="status">Procurando motorista...</div>
-    <div id="cardMotorista"></div>
-    <div id="chatPassageiro" class="chat">
-      <p style="margin:0 0 10px;"><b>💬 Conversa com o motorista</b></p>
-      <div id="mensagensPassageiro" class="mensagens"></div>
-      <div class="linhaChat">
-        <input id="textoPassageiro" placeholder="Digite sua mensagem">
-        <button onclick="enviarMensagemPassageiro()">Enviar</button>
-      </div>
-    </div>
-    <div id="avaliacao">
-      <p><b>Avalie o motorista</b></p>
-      <div class="estrelas" id="estrelasPassageiro"></div>
-      <button class="aceitar" onclick="enviarNotaMotorista()">Enviar avaliação</button>
-    </div>
-    <button id="btnCancelar" onclick="cancelar()">Cancelar corrida</button>
-  </div>
-  <div id="mapa"></div>
+<div class="caixa">
+<h1>TC Mobilidade</h1>
+<input id="origem" placeholder="Onde você está? (embarque)">
+<div id="sugOrigem" class="sugestoes"></div>
+<input id="destino" placeholder="Para onde vai? (desembarque)">
+<div id="sugDestino" class="sugestoes"></div>
+<button onclick="calcular()">Calcular corrida</button>
+<div id="resultado"></div>
+<button id="btnSolicitar" onclick="solicitar()">Solicitar corrida</button>
+<div id="status">Procurando motorista...</div>
+<div id="cardMotorista"></div>
+<div id="chatPassageiro" class="chat">
+<p style="margin:0 0 10px"><b>💬 Conversa com o motorista</b></p>
+<div id="mensagensPassageiro" class="mensagens"></div>
+<div class="linhaChat">
+<input id="textoPassageiro" placeholder="Digite sua mensagem">
+<button onclick="enviarMensagemPassageiro()">Enviar</button>
 </div>
-
+</div>
+<div id="avaliacao">
+<p><b>Avalie o motorista</b></p>
+<div class="estrelas" id="estrelasPassageiro"></div>
+<button class="aceitar" onclick="enviarNotaMotorista()">Enviar avaliação</button>
+</div>
+<button id="btnCancelar" onclick="cancelar()">Cancelar corrida</button>
+</div>
+<div id="mapa"></div>
+</div>
 <div id="telaMotorista">
-  <h1>Motorista 🚗</h1>
-  <p id="vazio">Nenhuma corrida no momento. Deixa essa tela aberta.</p>
-  <div id="lista"></div>
+<h1>Motorista 🚗</h1>
+<p id="vazio">Nenhuma corrida no momento. Deixa essa tela aberta.</p>
+<div id="lista"></div>
 </div>
-
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 let motoristaLiberado = sessionStorage.getItem('motoristaLiberado') === 'sim';
-
 firebase.initializeApp({
-  apiKey: "AIzaSyCZSmXNcfSpfcAb9KkP99Glcx6-i7kVpHI",
-  authDomain: "thiago-mobilidade-db4a1.firebaseapp.com",
-  databaseURL: "https://thiago-mobilidade-db4a1-default-rtdb.firebaseio.com",
-  projectId: "thiago-mobilidade-db4a1",
-  storageBucket: "thiago-mobilidade-db4a1.firebasestorage.app",
-  messagingSenderId: "898361292442",
-  appId: "1:898361292442:web:1db05a3c183021cd815123"
+apiKey:"AIzaSyCZSmXNcfSpfcAb9KkP99Glcx6-i7kVpHI",
+authDomain:"thiago-mobilidade-db4a1.firebaseapp.com",
+databaseURL:"https://thiago-mobilidade-db4a1-default-rtdb.firebaseio.com",
+projectId:"thiago-mobilidade-db4a1",
+storageBucket:"thiago-mobilidade-db4a1.firebasestorage.app",
+messagingSenderId:"898361292442",
+appId:"1:898361292442:web:1db05a3c183021cd815123"
 });
 let banco = firebase.database();
-
 let perfil = JSON.parse(localStorage.getItem('perfil') || 'null');
 let fotoTemp = perfil ? perfil.foto : '';
-
-function soNumeros(texto) { return (texto || '').replace(/\D/g, ''); }
-function embaralhar(texto) {
-  let h = 5381;
-  for (let i = 0; i < texto.length; i++) h = ((h * 33) ^ texto.charCodeAt(i)) >>> 0;
-  return 'tc' + h;
+function soNumeros(t){return (t||'').replace(/\D/g,'');}
+function embaralhar(t){let h=5381;for(let i=0;i<t.length;i++){h=((h*33)^t.charCodeAt(i))>>>0;}return 'tc'+h;}
+function chaveMotorista(cpf){return embaralhar('cpf'+soNumeros(cpf));}
+function cpfValido(cpf){
+cpf=soNumeros(cpf);
+if(cpf.length!==11||/^(\d)\1+$/.test(cpf))return false;
+for(let t=9;t<11;t++){
+let soma=0;
+for(let i=0;i<t;i++){soma+=parseInt(cpf[i])*(t+1-i);}
+let d=(soma*10)%11;
+if(d===10)d=0;
+if(d!==parseInt(cpf[t]))return false;
 }
-function chaveMotorista(cpf) { return embaralhar('cpf' + soNumeros(cpf)); }
-function cpfValido(cpf) {
-  cpf = soNumeros(cpf);
-  if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
-  for (let t = 9; t < 11; t++) {
-    let soma = 0;
-    for (let i = 0; i < t; i++) soma += parseInt(cpf[i]) * (t + 1 - i);
-    let digito = (soma * 10) % 11;
-    if (digito === 10) digito = 0;
-    if (digito !== parseInt(cpf[t])) return false;
-  }
-  return true;
+return true;
 }
-function mostrarCampoSenha() {
-  let tipo = document.getElementById('cadTipo').value;
-  document.getElementById('campoSenhaMotorista').style.display =
-    (tipo === 'motorista' || tipo === 'ambos') ? 'block' : 'none';
+function mostrarCampoSenha(){
+let tipo=document.getElementById('cadTipo').value;
+document.getElementById('campoSenhaMotorista').style.display=(tipo==='motorista'||tipo==='ambos')?'block':'none';
 }
-function proteger(texto) {
-  return String(texto).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function proteger(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function bolhaHTML(m,meuLado){
+let hora=new Date(m.hora).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+let classe=(m.de===meuLado)?'minha':'dele';
+return '<div class="bolha '+classe+'">'+proteger(m.texto)+'<small>'+proteger(m.nome)+' • '+hora+'</small></div>';
 }
-function bolhaHTML(m, meuLado) {
-  let hora = new Date(m.hora).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
-  return `<div class="bolha ${m.de === meuLado ? 'minha' : 'dele'}">${proteger(m.texto)}<small>${proteger(m.nome)} • ${hora}</small></div>`;
+function textoNota(nota){
+if(nota)return '<span class="nota">⭐ '+Number(nota).toFixed(1)+'</span>';
+return '<span class="nota">⭐ Novo</span>';
 }
-
-function textoNota(nota) {
-  return nota ? `<span class="nota">⭐ ${Number(nota).toFixed(1)}</span>` : '<span class="nota">⭐ Novo</span>';
-}
-function calcularMinhaNota(pronto) {
-  banco.ref('corridas').once('value', foto => {
-    let soma = 0, qtd = 0;
-    foto.forEach(item => {
-      let c = item.val();
-      if (c.motoristaNome === perfil.nome && c.notaMotorista) { soma += c.notaMotorista; qtd++; }
-      if (c.nome === perfil.nome && c.notaPassageiro) { soma += c.notaPassageiro; qtd++; }
-    });
-    pronto(qtd ? soma / qtd : 0, qtd);
-  });
-}
-
-document.getElementById('fotoInput').addEventListener('change', function() {
-  let arquivo = this.files[0];
-  if (!arquivo) return;
-  let img = new Image();
-  img.onload = () => {
-    let canvas = document.createElement('canvas');
-    canvas.width = 200; canvas.height = 200;
-    let ctx = canvas.getContext('2d');
-    let lado = Math.min(img.width, img.height);
-    ctx.drawImage(img, (img.width-lado)/2, (img.height-lado)/2, lado, lado, 0, 0, 200, 200);
-    fotoTemp = canvas.toDataURL('image/jpeg', 0.7);
-    document.getElementById('fotoPreview').src = fotoTemp;
-  };
-  img.src = URL.createObjectURL(arquivo);
+function calcularMinhaNota(pronto){
+banco.ref('corridas').once('value',function(foto){
+let soma=0,qtd=0;
+foto.forEach(function(item){
+let c=item.val();
+if(c.motoristaNome===perfil.nome&&c.notaMotorista){soma+=c.notaMotorista;qtd++;}
+if(c.nome===perfil.nome&&c.notaPassageiro){soma+=c.notaPassageiro;qtd++;}
 });
-
-function abrirCadastro() {
-  if (perfil) {
-    document.getElementById('cadNome').value = perfil.nome;
-    document.getElementById('cadTelefone').value = perfil.telefone;
-    document.getElementById('cadTipo').value = perfil.tipo;
-    document.getElementById('cadCpf').value = perfil.cpf || '';
-    if (perfil.foto) document.getElementById('fotoPreview').src = perfil.foto;
-    calcularMinhaNota((nota, qtd) => {
-      document.getElementById('minhaNota').textContent =
-        qtd ? `⭐ Minha nota: ${nota.toFixed(1)} (${qtd} avaliações)` : '⭐ Ainda sem avaliações';
-    });
-  }
-  document.getElementById('cadSenhaAtual').value = '';
-  document.getElementById('cadSenha').value = '';
-  document.getElementById('cadSenha2').value = '';
-  mostrarCampoSenha();
-  document.getElementById('telaCadastro').style.display = 'block';
+pronto(qtd?soma/qtd:0,qtd);
+});
 }
-function fecharCadastro() {
-  if (!perfil) { alert('Faz teu cadastro primeiro'); return; }
-  document.getElementById('telaCadastro').style.display = 'none';
+document.getElementById('fotoInput').addEventListener('change',function(){
+let arquivo=this.files[0];
+if(!arquivo)return;
+let img=new Image();
+img.onload=function(){
+let canvas=document.createElement('canvas');
+canvas.width=200;canvas.height=200;
+let ctx=canvas.getContext('2d');
+let lado=Math.min(img.width,img.height);
+ctx.drawImage(img,(img.width-lado)/2,(img.height-lado)/2,lado,lado,0,0,200,200);
+fotoTemp=canvas.toDataURL('image/jpeg',0.7);
+document.getElementById('fotoPreview').src=fotoTemp;
+};
+img.src=URL.createObjectURL(arquivo);
+});
+function abrirCadastro(){
+if(perfil){
+document.getElementById('cadNome').value=perfil.nome;
+document.getElementById('cadTelefone').value=perfil.telefone;
+document.getElementById('cadTipo').value=perfil.tipo;
+document.getElementById('cadCpf').value=perfil.cpf||'';
+if(perfil.foto)document.getElementById('fotoPreview').src=perfil.foto;
+calcularMinhaNota(function(nota,qtd){
+document.getElementById('minhaNota').textContent=qtd?('⭐ Minha nota: '+nota.toFixed(1)+' ('+qtd+' avaliações)'):'⭐ Ainda sem avaliações';
+});
 }
-function salvarCadastro() {
-  let nome = document.getElementById('cadNome').value.trim();
-  let telefone = document.getElementById('cadTelefone').value.trim();
-  let tipo = document.getElementById('cadTipo').value;
-  let cpf = soNumeros(document.getElementById('cadCpf').value);
-  let senhaAtual = document.getElementById('cadSenhaAtual').value.trim();
-  let senha = document.getElementById('cadSenha').value.trim();
-  let senha2 = document.getElementById('cadSenha2').value.trim();
-  if (!nome || !telefone) { alert('Preenche nome e telefone'); return; }
-
-  let ehMotorista = (tipo === 'motorista' || tipo === 'ambos');
-  if (ehMotorista) {
-    if (!cpfValido(cpf)) { alert('CPF inválido, confere os números'); return; }
-    if (senha) {
-      if (senha.length < 4) { alert('A senha precisa de pelo menos 4 números'); return; }
-      if (senha !== senha2) { alert('As senhas novas não conferem'); return; }
-    }
-  }
-
-  let finalizar = (msg) => {
-    perfil = { nome, telefone, foto: fotoTemp, tipo, cpf: ehMotorista ? cpf : (perfil ? perfil.cpf : '') };
-    localStorage.setItem('perfil', JSON.stringify(perfil));
-    document.getElementById('telaCadastro').style.display = 'none';
-    alert(msg || ('Cadastro salvo, ' + nome + '!'));
-    if (ehMotorista) {
-      motoristaLiberado = true;
-      sessionStorage.setItem('motoristaLiberado', 'sim');
-      mostrar('motorista');
-    }
-  };
-
-  if (ehMotorista) {
-    let ref = banco.ref('motoristas/' + chaveMotorista(cpf));
-    ref.once('value', foto => {
-      let existente = foto.val();
-      if (senha) {
-        if (existente && existente.senha !== embaralhar(senhaAtual)) {
-          alert('Esse CPF já tem senha. Pra trocar, digita primeiro a senha atual.');
-          return;
-        }
-        ref.set({ nome, senha: embaralhar(senha) })
-          .then(() => finalizar(existente ? 'Senha trocada com sucesso! 🔐' : 'Motorista cadastrado com sucesso! 🔐'));
-      } else if (existente) {
-        finalizar();
-      } else {
-        alert('Cria uma senha de motorista pra continuar');
-      }
-    });
-  } else {
-    finalizar();
-  }
+document.getElementById('cadSenhaAtual').value='';
+document.getElementById('cadSenha').value='';
+document.getElementById('cadSenha2').value='';
+mostrarCampoSenha();
+document.getElementById('telaCadastro').style.display='block';
 }
-if (!perfil) abrirCadastro();
-
-function mostrar(tela) {
-  if (tela === 'motorista' && !motoristaLiberado) {
-    if (!perfil || perfil.tipo === 'passageiro') {
-      alert('Área só pra motoristas. Se você é motorista, vai em 👤 Perfil e muda teu cadastro pra Motorista, com CPF e senha.');
-      return;
-    }
-    if (!perfil.cpf) {
-      alert('Falta teu CPF. Vai em 👤 Perfil, coloca o CPF e cria tua senha.');
-      abrirCadastro();
-      return;
-    }
-    let senha = prompt('🔐 Olá, ' + perfil.nome + '! Digite sua senha de motorista:');
-    if (!senha) return;
-    banco.ref('motoristas/' + chaveMotorista(perfil.cpf)).once('value', foto => {
-      let registro = foto.val();
-      if (!registro) {
-        alert('Você ainda não criou senha. Vai em 👤 Perfil, coloca CPF, cria tua senha e salva.');
-      } else if (registro.senha === embaralhar(senha.trim())) {
-        motoristaLiberado = true;
-        sessionStorage.setItem('motoristaLiberado', 'sim');
-        mostrar('motorista');
-      } else {
-        alert('Senha incorreta');
-      }
-    });
-    return;
-  }
-  document.getElementById('telaPassageiro').style.display = tela === 'passageiro' ? 'block' : 'none';
-  document.getElementById('telaMotorista').style.display = tela === 'motorista' ? 'block' : 'none';
-  document.getElementById('abaPassageiro').className = tela === 'passageiro' ? 'ativo' : '';
-  document.getElementById('abaMotorista').className = tela === 'motorista' ? 'ativo' : '';
-  if (tela === 'passageiro') setTimeout(() => meuMapa.invalidateSize(), 300);
+function fecharCadastro(){
+if(!perfil){alert('Faz teu cadastro primeiro');return;}
+document.getElementById('telaCadastro').style.display='none';
 }
-
-let meuMapa = L.map('mapa').setView([-3.97, -38.52], 12);
+function salvarCadastro(){
+let nome=document.getElementById('cadNome').value.trim();
+let telefone=document.getElementById('cadTelefone').value.trim();
+let tipo=document.getElementById('cadTipo').value;
+let cpf=soNumeros(document.getElementById('cadCpf').value);
+let senhaAtual=document.getElementById('cadSenhaAtual').value.trim();
+let senha=document.getElementById('cadSenha').value.trim();
+let senha2=document.getElementById('cadSenha2').value.trim();
+if(!nome||!telefone){alert('Preenche nome e telefone');return;}
+let ehMotorista=(tipo==='motorista'||tipo==='ambos');
+if(ehMotorista){
+if(!cpfValido(cpf)){alert('CPF inválido, confere os números');return;}
+if(senha){
+if(senha.length<4){alert('A senha precisa de pelo menos 4 números');return;}
+if(senha!==senha2){alert('As senhas novas não conferem');return;}
+}
+}
+function finalizar(msg){
+perfil={nome:nome,telefone:telefone,foto:fotoTemp,tipo:tipo,cpf:ehMotorista?cpf:(perfil?perfil.cpf:'')};
+localStorage.setItem('perfil',JSON.stringify(perfil));
+document.getElementById('telaCadastro').style.display='none';
+alert(msg||('Cadastro salvo, '+nome+'!'));
+if(ehMotorista){
+motoristaLiberado=true;
+sessionStorage.setItem('motoristaLiberado','sim');
+mostrar('motorista');
+}
+}
+if(ehMotorista){
+let ref=banco.ref('motoristas/'+chaveMotorista(cpf));
+ref.once('value',function(foto){
+let existente=foto.val();
+if(senha){
+if(existente&&existente.senha!==embaralhar(senhaAtual)){
+alert('Esse CPF já tem senha. Pra trocar, digita primeiro a senha atual.');
+return;
+}
+ref.set({nome:nome,senha:embaralhar(senha)}).then(function(){
+finalizar(existente?'Senha trocada com sucesso! 🔐':'Motorista cadastrado com sucesso! 🔐');
+});
+}else if(existente){
+finalizar();
+}else{
+alert('Cria uma senha de motorista pra continuar');
+}
+});
+}else{
+finalizar();
+}
+}
+if(!perfil)abrirCadastro();
+function mostrar(tela){
+if(tela==='motorista'&&!motoristaLiberado){
+if(!perfil||perfil.tipo==='passageiro'){
+alert('Área só pra motoristas. Vai em 👤 Perfil e muda teu cadastro pra Motorista, com CPF e senha.');
+return;
+}
+if(!perfil.cpf){
+alert('Falta teu CPF. Vai em 👤 Perfil, coloca o CPF e cria tua senha.');
+abrirCadastro();
+return;
+}
+let senha=prompt('🔐 Olá, '+perfil.nome+'! Digite sua senha de motorista:');
+if(!senha)return;
+banco.ref('motoristas/'+chaveMotorista(perfil.cpf)).once('value',function(foto){
+let registro=foto.val();
+if(!registro){
+alert('Você ainda não criou senha. Vai em 👤 Perfil, coloca CPF, cria tua senha e salva.');
+}else if(registro.senha===embaralhar(senha.trim())){
+motoristaLiberado=true;
+sessionStorage.setItem('motoristaLiberado','sim');
+mostrar('motorista');
+}else{
+alert('Senha incorreta');
+}
+});
+return;
+}
+document.getElementById('telaPassageiro').style.display=(tela==='passageiro')?'block':'none';
+document.getElementById('telaMotorista').style.display=(tela==='motorista')?'block':'none';
+document.getElementById('abaPassageiro').className=(tela==='passageiro')?'ativo':'';
+document.getElementById('abaMotorista').className=(tela==='motorista')?'ativo':'';
+if(tela==='passageiro')setTimeout(function(){meuMapa.invalidateSize();},300);
+}
+let meuMapa=L.map('mapa').setView([-3.97,-38.52],12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(meuMapa);
-setTimeout(() => meuMapa.invalidateSize(), 500);
-
-let pontoOrigem = null, pontoDestino = null;
-let rotaDesenhada = null, marcadorOrigem = null, marcadorDestino = null;
-let kmCorrida = 0, valorCorrida = 0;
-let esperaOrigem = null, esperaDestino = null;
-let corridaAtual = null;
-let notaEscolhida = 0;
-
-function buscarEndereco(texto, caixaSugestoes, campo, guardar) {
-  if (texto.length < 4) { caixaSugestoes.innerHTML = ''; return; }
-  caixaSugestoes.innerHTML = '<div>Buscando...</div>';
-  fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&q=${encodeURIComponent(texto)}`)
-    .then(r => r.json())
-    .then(lista => {
-      caixaSugestoes.innerHTML = '';
-      if (lista.length === 0) { caixaSugestoes.innerHTML = '<div>Nada encontrado</div>'; return; }
-      lista.forEach(lugar => {
-        let item = document.createElement('div');
-        item.textContent = lugar.display_name;
-        item.onclick = () => {
-          campo.value = lugar.display_name;
-          guardar({ lat: parseFloat(lugar.lat), lon: parseFloat(lugar.lon) });
-          caixaSugestoes.innerHTML = '';
-        };
-        caixaSugestoes.appendChild(item);
-      });
-    })
-    .catch(() => caixaSugestoes.innerHTML = '<div>Busca falhou, tenta de novo</div>');
-}
-
-let campoOrigem = document.getElementById('origem');
-let campoDestino = document.getElementById('destino');
-campoOrigem.addEventListener('input', () => {
-  pontoOrigem = null; clearTimeout(esperaOrigem);
-  esperaOrigem = setTimeout(() => buscarEndereco(campoOrigem.value, document.getElementById('sugOrigem'), campoOrigem, p => pontoOrigem = p), 800);
+setTimeout(function(){meuMapa.invalidateSize();},500);
+let pontoOrigem=null,pontoDestino=null;
+let rotaDesenhada=null,marcadorOrigem=null,marcadorDestino=null;
+let kmCorrida=0,valorCorrida=0;
+let esperaOrigem=null,esperaDestino=null;
+let corridaAtual=null;
+let notaEscolhida=0;
+function buscarEndereco(texto,caixa,campo,guardar){
+if(texto.length<4){caixa.innerHTML='';return;}
+caixa.innerHTML='<div>Buscando...</div>';
+fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&q='+encodeURIComponent(texto))
+.then(function(r){return r.json();})
+.then(function(lista){
+caixa.innerHTML='';
+if(lista.length===0){caixa.innerHTML='<div>Nada encontrado</div>';return;}
+lista.forEach(function(lugar){
+let item=document.createElement('div');
+item.textContent=lugar.display_name;
+item.onclick=function(){
+campo.value=lugar.display_name;
+guardar({lat:parseFloat(lugar.lat),lon:parseFloat(lugar.lon)});
+caixa.innerHTML='';
+};
+caixa.appendChild(item);
 });
-campoDestino.addEventListener('input', () => {
-  pontoDestino = null; clearTimeout(esperaDestino);
-  esperaDestino = setTimeout(() => buscarEndereco(campoDestino.value, document.getElementById('sugDestino'), campoDestino, p => pontoDestino = p), 800);
+})
+.catch(function(){caixa.innerHTML='<div>Busca falhou, tenta de novo</div>';});
+}
+let campoOrigem=document.getElementById('origem');
+let campoDestino=document.getElementById('destino');
+campoOrigem.addEventListener('input',function(){
+pontoOrigem=null;clearTimeout(esperaOrigem);
+esperaOrigem=setTimeout(function(){
+buscarEndereco(campoOrigem.value,document.getElementById('sugOrigem'),campoOrigem,function(p){pontoOrigem=p;});
+},800);
 });
-
-function calcular() {
-  if (!pontoOrigem || !pontoDestino) { alert('Escolhe o endereço na lista de sugestões'); return; }
-  fetch(`https://router.project-osrm.org/route/v1/driving/${pontoOrigem.lon},${pontoOrigem.lat};${pontoDestino.lon},${pontoDestino.lat}?overview=full&geometries=geojson`)
-    .then(r => r.json())
-    .then(dados => {
-      kmCorrida = dados.routes[0].distance / 1000;
-      valorCorrida = 5 + kmCorrida * 2;
-      document.getElementById('resultado').textContent = `${kmCorrida.toFixed(1)} km - R$ ${valorCorrida.toFixed(2).replace('.', ',')}`;
-      document.getElementById('btnSolicitar').style.display = 'block';
-      if (rotaDesenhada) meuMapa.removeLayer(rotaDesenhada);
-      if (marcadorOrigem) meuMapa.removeLayer(marcadorOrigem);
-      if (marcadorDestino) meuMapa.removeLayer(marcadorDestino);
-      rotaDesenhada = L.geoJSON(dados.routes[0].geometry, { style: { color: 'blue', weight: 5 } }).addTo(meuMapa);
-      marcadorOrigem = L.circleMarker([pontoOrigem.lat, pontoOrigem.lon], { color: 'blue', fillColor: 'blue', fillOpacity: 1, radius: 8 }).addTo(meuMapa);
-      marcadorDestino = L.circleMarker([pontoDestino.lat, pontoDestino.lon], { color: 'red', fillColor: 'red', fillOpacity: 1, radius: 8 }).addTo(meuMapa);
-      meuMapa.invalidateSize();
-      meuMapa.fitBounds(rotaDesenhada.getBounds());
-    })
-    .catch(() => alert('Falhou ao calcular, tenta de novo'));
-}
-
-function solicitar() {
-  if (!perfil) { abrirCadastro(); return; }
-  calcularMinhaNota(minhaNota => {
-    corridaAtual = banco.ref('corridas').push();
-    corridaAtual.set({
-      nome: perfil.nome, foto: perfil.foto || '', notaMediaPassageiro: minhaNota,
-      origem: campoOrigem.value, destino: campoDestino.value,
-      origemLat: pontoOrigem.lat, origemLon: pontoOrigem.lon,
-      destinoLat: pontoDestino.lat, destinoLon: pontoDestino.lon,
-      km: kmCorrida.toFixed(1), valor: valorCorrida.toFixed(2),
-      status: 'procurando', hora: Date.now()
-    });
-    document.getElementById('btnSolicitar').style.display = 'none';
-    document.getElementById('status').textContent = 'Procurando motorista...';
-    document.getElementById('status').style.display = 'block';
-    document.getElementById('btnCancelar').style.display = 'block';
-    document.getElementById('mensagensPassageiro').innerHTML = '';
-
-    corridaAtual.child('mensagens').on('child_added', foto => {
-      let caixa = document.getElementById('mensagensPassageiro');
-      caixa.innerHTML += bolhaHTML(foto.val(), 'passageiro');
-      caixa.scrollTop = caixa.scrollHeight;
-    });
-
-    corridaAtual.on('value', foto => {
-      let c = foto.val(); if (!c) return;
-      if (c.status === 'aceita') document.getElementById('status').textContent = 'Motorista aceitou! Ele está a caminho 🚗';
-      if (c.status === 'chegou') document.getElementById('status').textContent = 'Motorista chegou no local!';
-      if (c.status === 'finalizada') {
-        document.getElementById('status').textContent = 'Corrida finalizada. Obrigado!';
-        document.getElementById('btnCancelar').style.display = 'none';
-        if (!c.notaMotorista) document.getElementById('avaliacao').style.display = 'block';
-      }
-      if (c.status === 'recusada') document.getElementById('status').textContent = 'Sem motorista no momento 😕';
-      if (c.motoristaNome) {
-        let card = document.getElementById('cardMotorista');
-        card.style.display = 'block';
-        card.innerHTML = `<div class="pessoa"><img class="fotoPessoa" src="${c.motoristaFoto || ''}"><div><b>${c.motoristaNome}</b><br>Motorista ${textoNota(c.notaMediaMotorista)}</div></div>`;
-        document.getElementById('chatPassageiro').style.display = 'block';
-      }
-    });
-  });
-}
-
-function enviarMensagemPassageiro() {
-  let campo = document.getElementById('textoPassageiro');
-  let texto = campo.value.trim();
-  if (!texto || !corridaAtual) return;
-  corridaAtual.child('mensagens').push({ de: 'passageiro', nome: perfil.nome, texto, hora: Date.now() });
-  campo.value = '';
-}
-document.getElementById('textoPassageiro').addEventListener('keydown', e => {
-  if (e.key === 'Enter') enviarMensagemPassageiro();
+campoDestino.addEventListener('input',function(){
+pontoDestino=null;clearTimeout(esperaDestino);
+esperaDestino=setTimeout(function(){
+buscarEndereco(campoDestino.value,document.getElementById('sugDestino'),campoDestino,function(p){pontoDestino=p;});
+},800);
 });
-
-function desenharEstrelas(caixa, aoClicar) {
-  caixa.innerHTML = '';
-  for (let i = 1; i <= 5; i++) {
-    let s = document.createElement('span');
-    s.textContent = '★';
-    s.onclick = () => {
-      aoClicar(i);
-      [...caixa.children].forEach((el, idx) => el.className = idx < i ? 'marcada' : '');
-    };
-    caixa.appendChild(s);
-  }
+function calcular(){
+if(!pontoOrigem||!pontoDestino){alert('Escolhe o endereço na lista de sugestões');return;}
+fetch('https://router.project-osrm.org/route/v1/driving/'+pontoOrigem.lon+','+pontoOrigem.lat+';'+pontoDestino.lon+','+pontoDestino.lat+'?overview=full&geometries=geojson')
+.then(function(r){return r.json();})
+.then(function(dados){
+kmCorrida=dados.routes[0].distance/1000;
+valorCorrida=5+kmCorrida*2;
+document.getElementById('resultado').textContent=kmCorrida.toFixed(1)+' km - R$ '+valorCorrida.toFixed(2).replace('.',',');
+document.getElementById('btnSolicitar').style.display='block';
+if(rotaDesenhada)meuMapa.removeLayer(rotaDesenhada);
+if(marcadorOrigem)meuMapa.removeLayer(marcadorOrigem);
+if(marcadorDestino)meuMapa.removeLayer(marcadorDestino);
+rotaDesenhada=L.geoJSON(dados.routes[0].geometry,{style:{color:'blue',weight:5}}).addTo(meuMapa);
+marcadorOrigem=L.circleMarker([pontoOrigem.lat,pontoOrigem.lon],{color:'blue',fillColor:'blue',fillOpacity:1,radius:8}).addTo(meuMapa);
+marcadorDestino=L.circleMarker([pontoDestino.lat,pontoDestino.lon],{color:'red',fillColor:'red',fillOpacity:1,radius:8}).addTo(meuMapa);
+meuMapa.invalidateSize();
+meuMapa.fitBounds(rotaDesenhada.getBounds());
+})
+.catch(function(){alert('Falhou ao calcular, tenta de novo');});
 }
-desenharEstrelas(document.getElementById('estrelasPassageiro'), n => notaEscolhida = n);
-
-function enviarNotaMotorista() {
-  if (!notaEscolhida) { alert('Toca nas estrelas pra dar a nota'); return; }
-  corridaAtual.child('notaMotorista').set(notaEscolhida);
-  document.getElementById('avaliacao').innerHTML = '<b>Obrigado pela avaliação! ⭐</b>';
+function solicitar(){
+if(!perfil){abrirCadastro();return;}
+calcularMinhaNota(function(minhaNota){
+corridaAtual=banco.ref('corridas').push();
+corridaAtual.set({
+nome:perfil.nome,foto:perfil.foto||'',notaMediaPassageiro:minhaNota,
+origem:campoOrigem.value,destino:campoDestino.value,
+origemLat:pontoOrigem.lat,origemLon:pontoOrigem.lon,
+destinoLat:pontoDestino.lat,destinoLon:pontoDestino.lon,
+km:kmCorrida.toFixed(1),valor:valorCorrida.toFixed(2),
+status:'procurando',hora:Date.now()
+});
+document.getElementById('btnSolicitar').style.display='none';
+document.getElementById('status').textContent='Procurando motorista...';
+document.getElementById('status').style.display='block';
+document.getElementById('btnCancelar').style.display='block';
+document.getElementById('mensagensPassageiro').innerHTML='';
+corridaAtual.child('mensagens').on('child_added',function(foto){
+let caixa=document.getElementById('mensagensPassageiro');
+caixa.innerHTML+=bolhaHTML(foto.val(),'passageiro');
+caixa.scrollTop=caixa.scrollHeight;
+});
+corridaAtual.on('value',function(foto){
+let c=foto.val();
+if(!c)return;
+if(c.status==='aceita')document.getElementById('status').textContent='Motorista aceitou! Ele está a caminho 🚗';
+if(c.status==='chegou')document.getElementById('status').textContent='Motorista chegou no local!';
+if(c.status==='finalizada'){
+document.getElementById('status').textContent='Corrida finalizada. Obrigado!';
+document.getElementById('btnCancelar').style.display='none';
+if(!c.notaMotorista)document.getElementById('avaliacao').style.display='block';
 }
-
-function cancelar() {
-  if (corridaAtual) corridaAtual.child('status').set('cancelada');
-  document.getElementById('status').style.display = 'none';
-  document.getElementById('btnCancelar').style.display = 'none';
-  document.getElementById('cardMotorista').style.display = 'none';
-  document.getElementById('chatPassageiro').style.display = 'none';
-  document.getElementById('btnSolicitar').style.display = 'block';
+if(c.status==='recusada')document.getElementById('status').textContent='Sem motorista no momento 😕';
+if(c.motoristaNome){
+let card=document.getElementById('cardMotorista');
+card.style.display='block';
+card.innerHTML='<div class="pessoa"><img class="fotoPessoa" src="'+(c.motoristaFoto||'')+'"><div><b>'+c.motoristaNome+'</b><br>Motorista '+textoNota(c.notaMediaMotorista)+'</div></div>';
+document.getElementById('chatPassageiro').style.display='block';
 }
-
-let notasPassageiro = {};
-function mudarStatus(id, status) {
-  if (status === 'aceita') {
-    if (!perfil) { abrirCadastro(); return; }
-    calcularMinhaNota(minhaNota => {
-      banco.ref('corridas/' + id).update({
-        status: 'aceita', motoristaNome: perfil.nome,
-        motoristaFoto: perfil.foto || '', notaMediaMotorista: minhaNota
-      });
-    });
-  } else if (status === 'finalizada') {
-    banco.ref('corridas/' + id).update({
-      status: 'finalizada', notaPassageiro: notasPassageiro[id] || 5
-    });
-  } else {
-    banco.ref('corridas/' + id + '/status').set(status);
-  }
+});
+});
 }
-
-let chats = {};
-function desenharChatMotorista(id) {
-  let caixa = document.getElementById('chat-' + id);
-  if (!caixa) return;
-  caixa.innerHTML = (chats[id] || []).map(m => bolhaHTML(m, 'motorista')).join('');
-  caixa.scrollTop = caixa.scrollHeight;
+function enviarMensagemPassageiro(){
+let campo=document.getElementById('textoPassageiro');
+let texto=campo.value.trim();
+if(!texto||!corridaAtual)return;
+corridaAtual.child('mensagens').push({de:'passageiro',nome:perfil.nome,texto:texto,hora:Date.now()});
+campo.value='';
 }
-function escutarChat(id) {
-  if (chats[id]) { desenharChatMotorista(id); return; }
-  chats[id] = [];
-  banco.ref('corridas/' + id + '/mensagens').on('child_added', foto => {
-    chats[id].push(foto.val());
-    desenharChatMotorista(id);
-  });
+document.getElementById('textoPassageiro').addEventListener('keydown',function(e){
+if(e.key==='Enter')enviarMensagemPassageiro();
+});
+function desenharEstrelas(caixa,aoClicar){
+caixa.innerHTML='';
+for(let i=1;i<=5;i++){
+let s=document.createElement('span');
+s.textContent='★';
+(function(n){
+s.onclick=function(){
+aoClicar(n);
+let filhos=caixa.children;
+for(let j=0;j<filhos.length;j++){filhos[j].className=(j<n)?'marcada':'';}
+};
+})(i);
+caixa.appendChild(s);
 }
-function enviarMensagemMotorista(id) {
-  let campo = document.getElementById('msg-' + id);
-  let texto = campo.value.trim();
-  if (!texto) return;
-  banco.ref('corridas/' + id + '/mensagens').push({ de: 'motorista', nome: perfil.nome, texto, hora: Date.now() });
-  campo.value = '';
 }
-
-banco.ref('corridas').on('value', foto => {
-  let lista = document.getElementById('lista');
-  lista.innerHTML = '';
-  let temCorrida = false;
-  foto.forEach(item => {
-    let c = item.val(); let id = item.key;
-    if (c.status === 'finalizada' || c.status === 'cancelada' || c.status === 'recusada') return;
-    temCorrida = true;
-    let div = document.createElement('div');
-    div.className = 'corrida';
-    div.innerHTML = `
-      <div class="pessoa"><img class="fotoPessoa" src="${c.foto || ''}"><div><b>${c.nome}</b><br>Passageiro ${textoNota(c.notaMediaPassageiro)}</div></div>
-      <p><b>Embarque:</b> ${c.origem}</p>
-      <p><b>Destino:</b> ${c.destino}</p>
-      <p class="valor">${c.km} km - R$ ${String(c.valor).replace('.', ',')}</p>
-      <p><b>Status:</b> ${c.status}</p>`;
-    if (c.status === 'procurando') {
-      div.innerHTML += `<button class="aceitar" onclick="mudarStatus('${id}','aceita')">Aceitar corrida</button>
-        <button class="recusar" onclick="mudarStatus('${id}','recusada')">Recusar</button>`;
-    }
-    if (c.status === 'aceita' || c.status === 'chegou') {
-      div.innerHTML += `
-        <div class="chat">
-          <p style="margin:0 0 10px;"><b>💬 Conversa com o passageiro</b></p>
-          <div id="chat-${id}" class="mensagens"></div>
-          <div class="linhaChat">
-            <input id="msg-${id}" placeholder="Digite sua mensagem">
-            <button onclick="enviarMensagemMotorista('${id}')">Enviar</button>
-          </div>
-        </div>`;
-    }
-    if (c.status === 'aceita') {
-      div.innerHTML += `<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.origemLat},${c.origemLon}">Ir buscar passageiro</a>
-        <button class="azul" onclick="mudarStatus('${id}','chegou')">Cheguei no local</button>`;
-    }
-    if (c.status === 'chegou') {
-      div.innerHTML += `<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.destinoLat},${c.destinoLon}">Levar ao destino</a>
-        <p style="text-align:center;"><b>Avalie o passageiro</b></p>
-        <div class="estrelas" style="text-align:center;" id="estrelas-${id}"></div>
-        <button class="aceitar" onclick="mudarStatus('${id}','finalizada')">Finalizar corrida</button>`;
-    }
-    lista.appendChild(div);
-        if (c.status === 'aceita' || c.status === 'chegou') escutarChat(id);
-    if (c.status === 'chegou') {
-      desenharEstrelas(document.getElementById('estrelas-' + id), n => notasPassageiro[id] = n);
-    }
-  });
-  document.getElementById('vazio').style.display = temCorrida ? 'none' : 'block';
+desenharEstrelas(document.getElementById('estrelasPassageiro'),function(n){notaEscolhida=n;});
+function enviarNotaMotorista(){
+if(!notaEscolhida){alert('Toca nas estrelas pra dar a nota');return;}
+corridaAtual.child('notaMotorista').set(notaEscolhida);
+document.getElementById('avaliacao').innerHTML='<b>Obrigado pela avaliação! ⭐</b>';
+}
+function cancelar(){
+if(corridaAtual)corridaAtual.child('status').set('cancelada');
+document.getElementById('status').style.display='none';
+document.getElementById('btnCancelar').style.display='none';
+document.getElementById('cardMotorista').style.display='none';
+document.getElementById('chatPassageiro').style.display='none';
+document.getElementById('btnSolicitar').style.display='block';
+}
+let notasPassageiro={};
+function mudarStatus(id,status){
+if(status==='aceita'){
+if(!perfil){abrirCadastro();return;}
+calcularMinhaNota(function(minhaNota){
+banco.ref('corridas/'+id).update({
+status:'aceita',motoristaNome:perfil.nome,
+motoristaFoto:perfil.foto||'',notaMediaMotorista:minhaNota
+});
+});
+}else if(status==='finalizada'){
+banco.ref('corridas/'+id).update({status:'finalizada',notaPassageiro:notasPassageiro[id]||5});
+}else{
+banco.ref('corridas/'+id+'/status').set(status);
+}
+}
+let chats={};
+function desenharChatMotorista(id){
+let caixa=document.getElementById('chat-'+id);
+if(!caixa)return;
+let html='';
+let lista=chats[id]||[];
+for(let i=0;i<lista.length;i++){html+=bolhaHTML(lista[i],'motorista');}
+caixa.innerHTML=html;
+caixa.scrollTop=caixa.scrollHeight;
+}
+function escutarChat(id){
+if(chats[id]){desenharChatMotorista(id);return;}
+chats[id]=[];
+banco.ref('corridas/'+id+'/mensagens').on('child_added',function(foto){
+chats[id].push(foto.val());
+desenharChatMotorista(id);
+});
+}
+function enviarMensagemMotorista(id){
+let campo=document.getElementById('msg-'+id);
+let texto=campo.value.trim();
+if(!texto)return;
+banco.ref('corridas/'+id+'/mensagens').push({de:'motorista',nome:perfil.nome,texto:texto,hora:Date.now()});
+campo.value='';
+}
+banco.ref('corridas').on('value',function(foto){
+let lista=document.getElementById('lista');
+lista.innerHTML='';
+let temCorrida=false;
+foto.forEach(function(item){
+let c=item.val();
+let id=item.key;
+if(c.status==='finalizada'||c.status==='cancelada'||c.status==='recusada')return;
+temCorrida=true;
+let div=document.createElement('div');
+div.className='corrida';
+let html='';
+html+='<div class="pessoa"><img class="fotoPessoa" src="'+(c.foto||'')+'"><div><b>'+c.nome+'</b><br>Passageiro '+textoNota(c.notaMediaPassageiro)+'</div></div>';
+html+='<p><b>Embarque:</b> '+c.origem+'</p>';
+html+='<p><b>Destino:</b> '+c.destino+'</p>';
+html+='<p class="valor">'+c.km+' km - R$ '+String(c.valor).replace('.',',')+'</p>';
+html+='<p><b>Status:</b> '+c.status+'</p>';
+if(c.status==='procurando'){
+html+='<button class="aceitar" onclick="mudarStatus(\''+id+'\',\'aceita\')">Aceitar corrida</button>';
+html+='<button class="recusar" onclick="mudarStatus(\''+id+'\',\'recusada\')">Recusar</button>';
+}
+if(c.status==='aceita'||c.status==='chegou'){
+html+='<div class="chat"><p style="margin:0 0 10px"><b>💬 Conversa com o passageiro</b></p>';
+html+='<div id="chat-'+id+'" class="mensagens"></div>';
+html+='<div class="linhaChat"><input id="msg-'+id+'" placeholder="Digite sua mensagem">';
+html+='<button onclick="enviarMensagemMotorista(\''+id+'\')">Enviar</button></div></div>';
+}
+if(c.status==='aceita'){
+html+='<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+c.origemLat+','+c.origemLon+'">Ir buscar passageiro</a>';
+html+='<button class="azul" onclick="mudarStatus(\''+id+'\',\'chegou\')">Cheguei no local</button>';
+}
+if(c.status==='chegou'){
+html+='<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination='+c.destinoLat+','+c.destinoLon+'">Levar ao destino</a>';
+html+='<p style="text-align:center"><b>Avalie o passageiro</b></p>';
+html+='<div class="estrelas" style="text-align:center" id="estrelas-'+id+'"></div>';
+html+='<button class="aceitar" onclick="mudarStatus(\''+id+'\',\'finalizada\')">Finalizar corrida</button>';
+}
+div.innerHTML=html;
+lista.appendChild(div);
+if(c.status==='aceita'||c.status==='chegou'){escutarChat(id);}
+if(c.status==='chegou'){
+desenharEstrelas(document.getElementById('estrelas-'+id),function(n){notasPassageiro[id]=n;});
+}
+});
+document.getElementById('vazio').style.display=temCorrida?'none':'block';
 });
 </script>
 </body>
