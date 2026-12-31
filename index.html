@@ -8,9 +8,9 @@
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;margin:0;background:#eef1f4;color:#17202a}
-.topo{background:linear-gradient(135deg,#0b3d2e,#12a150);padding:12px;display:flex;gap:10px;align-items:center}
+.topo{background:linear-gradient(135deg,#0b3d2e,#12a150);padding:12px;display:flex;gap:8px;align-items:center}
 .logo{background:#fff;color:#0b3d2e;font-weight:900;border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
-.topo button{flex:1;padding:12px;font-size:15px;border:none;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;margin:0;font-weight:bold}
+.topo button{flex:1;padding:12px 6px;font-size:14px;border:none;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;margin:0;font-weight:bold}
 .topo button.ativo{background:#fff;color:#0b3d2e}
 .caixa{background:#fff;padding:16px;border-radius:0 0 18px 18px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 h1{font-size:24px;margin:0 0 4px;color:#0b3d2e}
@@ -30,6 +30,8 @@ button{width:100%;padding:14px;font-size:17px;background:#007bff;color:#fff;bord
 .categoria.selecionada{border-color:#12a150;background:#e8f7ee;box-shadow:0 2px 8px rgba(18,161,80,.25)}
 .linhaBotoes{display:flex;gap:8px}
 .linhaBotoes button{flex:1;font-size:14px;padding:11px;background:#eef1f4;color:#17202a}
+.rapidas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.rapidas button{width:auto;flex:none;font-size:13px;padding:8px 12px;margin:0;background:#fff;color:#17202a;border:1px solid #cfd8dc;border-radius:20px}
 #resultado{font-size:18px;font-weight:bold;margin:12px 0}
 #detalhePreco{font-size:14px;color:#555;margin:-6px 0 12px}
 #status{font-size:17px;font-weight:bold;color:#12a150;margin:12px 0;display:none}
@@ -39,6 +41,7 @@ button{width:100%;padding:14px;font-size:17px;background:#007bff;color:#fff;bord
 #mapa{height:380px;width:100%}
 .mapaCorrida{height:220px;width:100%;border-radius:12px;margin:10px 0;z-index:0}
 #telaMotorista{display:none;padding:16px}
+#telaAdmin{display:none;padding:16px}
 .corrida{background:#fff;padding:16px;border-radius:14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
 .corrida p{margin:6px 0;font-size:15px}
 .valor{font-size:20px;font-weight:bold}
@@ -56,6 +59,8 @@ a.botao{display:block;text-align:center;padding:14px;font-size:17px;background:#
 .nota{color:#f57c00;font-weight:bold}
 #cardMotorista{display:none;background:#e8f7ee;padding:14px;border-radius:12px;margin:12px 0}
 #pixBox{display:none;background:#e3f2fd;padding:14px;border-radius:12px;margin:12px 0;text-align:center}
+#reciboBox{display:none;background:#fff;border:2px dashed #12a150;padding:14px;border-radius:12px;margin:12px 0;font-size:15px}
+#reciboBox p{margin:5px 0}
 #avaliacao{display:none;background:#fff8e1;padding:14px;border-radius:12px;margin:12px 0;text-align:center}
 .estrelas{font-size:38px;letter-spacing:4px}
 .estrelas span{cursor:pointer;color:#ccc}
@@ -77,9 +82,9 @@ a.botao{display:block;text-align:center;padding:14px;font-size:17px;background:#
 .painel{background:#fff;padding:16px;border-radius:14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
 .itemHistorico{border-bottom:1px solid #eee;padding:10px 0;font-size:14px}
 .itemHistorico b{font-size:15px}
-.ganhos{display:flex;gap:10px}
-.ganhos div{flex:1;background:#e8f7ee;border-radius:12px;padding:12px;text-align:center}
-.ganhos b{font-size:20px;display:block}
+.ganhos{display:flex;gap:10px;margin-bottom:10px}
+.ganhos div{flex:1;background:#e8f7ee;border-radius:12px;padding:12px;text-align:center;font-size:14px}
+.ganhos b{font-size:19px;display:block}
 .historicoBox{display:none}
 .btnHistorico{background:#eef1f4;color:#17202a}
 label{font-size:14px;font-weight:bold;color:#555}
@@ -118,6 +123,7 @@ label{font-size:14px;font-weight:bold;color:#555}
 <button id="abaPassageiro" class="ativo" onclick="mostrar('passageiro')">Passageiro</button>
 <button id="abaMotorista" onclick="mostrar('motorista')">Motorista</button>
 <button onclick="abrirCadastro()">👤 Perfil</button>
+<button onclick="abrirAdmin()">📊</button>
 </div>
 <div id="telaPassageiro">
 <div class="caixa">
@@ -159,12 +165,19 @@ label{font-size:14px;font-weight:bold;color:#555}
 <div id="chatPassageiro" class="chat">
 <p style="margin:0 0 10px"><b>💬 Conversa com o motorista</b></p>
 <div id="mensagensPassageiro" class="mensagens"></div>
+<div class="rapidas">
+<button onclick="enviarRapidaPassageiro('Já tô descendo 👍')">Já tô descendo</button>
+<button onclick="enviarRapidaPassageiro('Tô na portaria 📍')">Tô na portaria</button>
+<button onclick="enviarRapidaPassageiro('Um minuto 🙏')">Um minuto</button>
+<button onclick="enviarRapidaPassageiro('Pode buzinar quando chegar 🔔')">Pode buzinar</button>
+</div>
 <div class="linhaChat">
 <input id="textoPassageiro" placeholder="Digite sua mensagem">
 <button onclick="enviarMensagemPassageiro()">Enviar</button>
 </div>
 </div>
 <div id="pixBox"></div>
+<div id="reciboBox"></div>
 <div id="avaliacao">
 <p><b>Avalie o motorista</b></p>
 <div class="estrelas" id="estrelasPassageiro"></div>
@@ -189,10 +202,51 @@ label{font-size:14px;font-weight:bold;color:#555}
 <div>Hoje<b id="ganhoHoje">R$ 0,00</b></div>
 <div>Semana<b id="ganhoSemana">R$ 0,00</b></div>
 </div>
-<button class="btnHistorico" style="margin-top:12px" onclick="alternarHistorico('boxHistoricoMotorista',this)">🧾 Ver corridas feitas</button>
+<button class="btnHistorico" onclick="alternarHistorico('boxHistoricoMotorista',this)">🧾 Ver corridas feitas</button>
 <div class="historicoBox" id="boxHistoricoMotorista">
 <div id="historicoMotorista"><p style="color:#666">Nenhuma corrida ainda.</p></div>
 </div>
+</div>
+</div>
+<div id="telaAdmin">
+<h1>📊 Painel TC</h1>
+<div class="painel">
+<div class="ganhos">
+<div>Corridas hoje<b id="admCorridasHoje">0</b></div>
+<div>Motoristas online<b id="admOnline">0</b></div>
+</div>
+<div class="ganhos">
+<div>Faturou hoje<b id="admFaturouHoje">R$ 0,00</b></div>
+<div>Teus 20% hoje<b id="admTeuHoje">R$ 0,00</b></div>
+</div>
+<div class="ganhos">
+<div>Teus 20% semana<b id="admTeuSemana">R$ 0,00</b></div>
+<div>Teus 20% mês<b id="admTeuMes">R$ 0,00</b></div>
+</div>
+<div class="ganhos">
+<div>Valor médio<b id="admTicket">R$ 0,00</b></div>
+<div>Canceladas<b id="admCanceladas">0</b></div>
+</div>
+<p><b>📅 Agendadas vindo aí:</b> <span id="admAgendadas">0</span></p>
+<h2>🏆 Ranking de motoristas</h2>
+<div id="admRanking"><p style="color:#666">Sem corridas ainda.</p></div>
+</div>
+<div class="painel">
+<h2 style="margin-top:0">🚫 Bloquear pessoa</h2>
+<label>CPF do motorista</label>
+<input id="bloqCpf" placeholder="Só números" type="tel" inputmode="numeric">
+<div class="linhaBotoes">
+<button class="recusar" style="color:#fff" onclick="bloquearPessoa('motorista',true)">Bloquear motorista</button>
+<button onclick="bloquearPessoa('motorista',false)">Desbloquear</button>
+</div>
+<label>Telefone do passageiro (com DDD)</label>
+<input id="bloqTelefone" placeholder="Só números" type="tel" inputmode="numeric">
+<div class="linhaBotoes">
+<button class="recusar" style="color:#fff" onclick="bloquearPessoa('passageiro',true)">Bloquear passageiro</button>
+<button onclick="bloquearPessoa('passageiro',false)">Desbloquear</button>
+</div>
+<h2>Bloqueados</h2>
+<div id="listaBloqueados"><p style="color:#666">Ninguém bloqueado.</p></div>
 </div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -200,6 +254,7 @@ label{font-size:14px;font-weight:bold;color:#555}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 let motoristaLiberado = sessionStorage.getItem('motoristaLiberado') === 'sim';
+let adminLiberado = sessionStorage.getItem('adminLiberado') === 'sim';
 let motoristaOnline = localStorage.getItem('motoristaOnline') === 'sim';
 let idAcompanhar = new URLSearchParams(location.search).get('corrida');
 firebase.initializeApp({
@@ -215,6 +270,8 @@ let banco = firebase.database();
 let perfil = JSON.parse(localStorage.getItem('perfil') || 'null');
 let fotoTemp = perfil ? perfil.foto : '';
 let categoriaSelecionada='Carro Econômico';
+let todasCorridasGlobal=[],qtdOnlineGlobal=0,marcadoresOnline=[];
+let minhaPosicaoCache=null,ultimaPosicaoEm=0;
 function selecionarCategoria(cat){
 categoriaSelecionada=cat;
 document.getElementById('catEconomico').className='categoria'+(cat==='Carro Econômico'?' selecionada':'');
@@ -223,6 +280,7 @@ document.getElementById('catConforto').className='categoria'+(cat==='Carro Confo
 function soNumeros(t){return (t||'').replace(/\D/g,'');}
 function embaralhar(t){let h=5381;for(let i=0;i<t.length;i++){h=((h*33)^t.charCodeAt(i))>>>0;}return 'tc'+h;}
 function chaveMotorista(cpf){return embaralhar('cpf'+soNumeros(cpf));}
+function chavePassageiro(tel){return embaralhar('tel'+soNumeros(tel));}
 function dinheiro(v){return 'R$ '+Number(v).toFixed(2).replace('.',',');}
 function cpfValido(cpf){
 cpf=soNumeros(cpf);
@@ -291,11 +349,23 @@ function chavePresenca(){
 if(perfil&&perfil.cpf)return chaveMotorista(perfil.cpf);
 return embaralhar('nome'+(perfil?perfil.nome:''));
 }
+function gravarPresenca(){
+if(!perfil)return;
+let dados={nome:perfil.nome,online:motoristaOnline,hora:Date.now()};
+if(minhaPosicaoCache){dados.lat=minhaPosicaoCache.lat;dados.lon=minhaPosicaoCache.lon;}
+banco.ref('presenca/'+chavePresenca()).set(dados);
+}
 function atualizarPresenca(){
 if(!perfil)return;
-banco.ref('presenca/'+chavePresenca()).set({
-nome:perfil.nome,online:motoristaOnline,hora:Date.now()
-});
+if(motoristaOnline&&navigator.geolocation&&Date.now()-ultimaPosicaoEm>15000){
+ultimaPosicaoEm=Date.now();
+navigator.geolocation.getCurrentPosition(function(pos){
+minhaPosicaoCache={lat:pos.coords.latitude,lon:pos.coords.longitude};
+gravarPresenca();
+},function(){gravarPresenca();},{enableHighAccuracy:true,timeout:8000});
+}else{
+gravarPresenca();
+}
 }
 function atualizarBotaoOnline(){
 let botao=document.getElementById('btnOnline');
@@ -307,14 +377,29 @@ if(!motoristaOnline)document.getElementById('vazio').textContent='Você está of
 }
 function alternarOnline(){
 liberarSom();
-motoristaOnline=!motoristaOnline;
-localStorage.setItem('motoristaOnline',motoristaOnline?'sim':'nao');
+if(!motoristaOnline&&perfil&&perfil.cpf){
+banco.ref('bloqueados/'+chaveMotorista(perfil.cpf)).once('value',function(foto){
+if(foto.val()){alert('🚫 Sua conta de motorista está bloqueada. Fala com a TC Mobilidade.');return;}
+motoristaOnline=true;
+localStorage.setItem('motoristaOnline','sim');
 atualizarBotaoOnline();
 atualizarPresenca();
-if(motoristaOnline)alert('Você está online! Deixa essa tela aberta pra tocar corrida.');
+alert('Você está online! Deixa essa tela aberta pra tocar corrida.');
+});
+return;
 }
+motoristaOnline=false;
+localStorage.setItem('motoristaOnline','nao');
+atualizarBotaoOnline();
+atualizarPresenca();
+}
+let contadorPresenca=0;
 setInterval(function(){
+contadorPresenca++;
+if(contadorPresenca>=20){
+contadorPresenca=0;
 if(motoristaOnline&&motoristaLiberado)atualizarPresenca();
+}
 document.querySelectorAll('[data-chegou-em]').forEach(function(el){
 let chegouEm=Number(el.getAttribute('data-chegou-em'));
 let restante=5*60-Math.floor((Date.now()-chegouEm)/1000);
@@ -331,14 +416,28 @@ if(botao)botao.disabled=false;
 },1000);
 banco.ref('presenca').on('value',function(foto){
 let qtd=0;
+let posicoes=[];
 foto.forEach(function(item){
 let p=item.val();
-if(p.online&&Date.now()-p.hora<70000)qtd++;
+if(p.online&&Date.now()-p.hora<70000){
+qtd++;
+if(p.lat&&p.lon)posicoes.push(p);
+}
 });
+qtdOnlineGlobal=qtd;
 let el=document.getElementById('disponibilidade');
 if(qtd===0){el.textContent='🔴 Nenhum motorista online no momento';el.style.color='#dc3545';}
 else if(qtd===1){el.textContent='🟢 1 motorista online';el.style.color='#12a150';}
 else{el.textContent='🟢 '+qtd+' motoristas online';el.style.color='#12a150';}
+if(typeof meuMapa!=='undefined'&&meuMapa){
+marcadoresOnline.forEach(function(m){meuMapa.removeLayer(m);});
+marcadoresOnline=[];
+posicoes.forEach(function(p){
+let m=L.marker([p.lat,p.lon],{icon:iconeCarro}).addTo(meuMapa);
+marcadoresOnline.push(m);
+});
+}
+renderAdmin();
 });
 document.getElementById('fotoInput').addEventListener('change',function(){
 let arquivo=this.files[0];
@@ -466,6 +565,7 @@ return;
 }
 document.getElementById('telaPassageiro').style.display=(tela==='passageiro')?'block':'none';
 document.getElementById('telaMotorista').style.display=(tela==='motorista')?'block':'none';
+document.getElementById('telaAdmin').style.display=(tela==='admin')?'block':'none';
 document.getElementById('abaPassageiro').className=(tela==='passageiro')?'ativo':'';
 document.getElementById('abaMotorista').className=(tela==='motorista')?'ativo':'';
 if(tela==='passageiro')setTimeout(function(){meuMapa.invalidateSize();},300);
@@ -474,6 +574,99 @@ liberarSom();
 atualizarBotaoOnline();
 if(motoristaOnline)atualizarPresenca();
 }
+if(tela==='admin')renderAdmin();
+}
+function abrirAdmin(){
+if(adminLiberado){mostrar('admin');return;}
+banco.ref('admin/senha').once('value',function(foto){
+let existente=foto.val();
+if(!existente){
+let nova=prompt('📊 Primeira vez: cria tua senha de administrador (mín. 4 números):');
+if(!nova)return;
+if(nova.trim().length<4){alert('Senha muito curta');return;}
+let repete=prompt('Repete a senha de administrador:');
+if(repete!==nova){alert('As senhas não conferem');return;}
+banco.ref('admin/senha').set(embaralhar(nova.trim())).then(function(){
+adminLiberado=true;
+sessionStorage.setItem('adminLiberado','sim');
+alert('Senha de administrador criada! 📊');
+mostrar('admin');
+});
+}else{
+let senha=prompt('📊 Digite a senha de administrador:');
+if(!senha)return;
+if(embaralhar(senha.trim())===existente){
+adminLiberado=true;
+sessionStorage.setItem('adminLiberado','sim');
+mostrar('admin');
+}else{
+alert('Senha incorreta');
+}
+}
+});
+}
+function bloquearPessoa(tipo,bloquear){
+let valor=(tipo==='motorista')?document.getElementById('bloqCpf').value:document.getElementById('bloqTelefone').value;
+let numeros=soNumeros(valor);
+if(numeros.length<10){alert('Confere o número digitado');return;}
+let chave=(tipo==='motorista')?chaveMotorista(numeros):chavePassageiro(numeros);
+if(bloquear){
+banco.ref('bloqueados/'+chave).set({
+tipo:tipo,
+final:numeros.slice(-4),
+hora:Date.now()
+}).then(function(){alert('🚫 Bloqueado!');});
+}else{
+banco.ref('bloqueados/'+chave).remove().then(function(){alert('✅ Desbloqueado!');});
+}
+}
+banco.ref('bloqueados').on('value',function(foto){
+let html='';
+foto.forEach(function(item){
+let b=item.val();
+html+='<div class="itemHistorico">🚫 '+(b.tipo==='motorista'?'Motorista CPF':'Passageiro telefone')+' final '+b.final+'</div>';
+});
+document.getElementById('listaBloqueados').innerHTML=html||'<p style="color:#666">Ninguém bloqueado.</p>';
+});
+function renderAdmin(){
+if(!adminLiberado)return;
+let agora=new Date();
+let inicioHoje=new Date(agora.getFullYear(),agora.getMonth(),agora.getDate()).getTime();
+let inicioSemana=inicioHoje-6*24*60*60*1000;
+let inicioMes=new Date(agora.getFullYear(),agora.getMonth(),1).getTime();
+let finalizadas=todasCorridasGlobal.filter(function(c){return c.status==='finalizada';});
+function soma(desde,campo){
+let total=0;
+finalizadas.forEach(function(c){
+if((c.finalizadaEm||c.hora)>=desde)total+=Number(c[campo]||0);
+});
+return total;
+}
+let hoje=finalizadas.filter(function(c){return (c.finalizadaEm||c.hora)>=inicioHoje;});
+document.getElementById('admCorridasHoje').textContent=hoje.length;
+document.getElementById('admOnline').textContent=qtdOnlineGlobal;
+document.getElementById('admFaturouHoje').textContent=dinheiro(soma(inicioHoje,'valor'));
+document.getElementById('admTeuHoje').textContent=dinheiro(soma(inicioHoje,'valor')*0.20);
+document.getElementById('admTeuSemana').textContent=dinheiro(soma(inicioSemana,'valor')*0.20);
+document.getElementById('admTeuMes').textContent=dinheiro(soma(inicioMes,'valor')*0.20);
+document.getElementById('admTicket').textContent=dinheiro(finalizadas.length?soma(0,'valor')/finalizadas.length:0);
+document.getElementById('admCanceladas').textContent=todasCorridasGlobal.filter(function(c){
+return c.status==='cancelada'||c.status==='cancelada_espera';
+}).length;
+document.getElementById('admAgendadas').textContent=todasCorridasGlobal.filter(function(c){
+return c.status==='agendada';
+}).length;
+let porMotorista={};
+finalizadas.forEach(function(c){
+if(!c.motoristaNome)return;
+if(!porMotorista[c.motoristaNome])porMotorista[c.motoristaNome]={qtd:0,total:0};
+porMotorista[c.motoristaNome].qtd++;
+porMotorista[c.motoristaNome].total+=Number(c.valor);
+});
+let nomes=Object.keys(porMotorista).sort(function(a,b){return porMotorista[b].total-porMotorista[a].total;});
+document.getElementById('admRanking').innerHTML=nomes.length?nomes.map(function(nome,i){
+return '<div class="itemHistorico"><b>'+(i+1)+'º '+proteger(nome)+'</b> • '+porMotorista[nome].qtd+' corridas • '+dinheiro(porMotorista[nome].total)+'</div>';
+}).join(''):'<p style="color:#666">Sem corridas ainda.</p>';
 }
 let meuMapa=L.map('mapa').setView([-3.97,-38.52],12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(meuMapa);
@@ -485,7 +678,9 @@ let esperaOrigem=null,esperaParada=null,esperaDestino=null;
 let corridaAtual=null;
 let notaEscolhida=0;
 let chavePixAtual='';
+let textoRecibo='';
 let ultimaRotaAoVivo=0;
+let ultimoStatusPassageiro='';
 function iconePino(cor){
 let svg='<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 24 24"><path fill="'+cor+'" stroke="#fff" stroke-width="1" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';
 return L.divIcon({className:'',html:'<div style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))">'+svg+'</div>',iconSize:[38,38],iconAnchor:[19,36]});
@@ -495,6 +690,7 @@ let pinoAmarelo=iconePino('#f9ab00');
 let pinoVermelho=iconePino('#ea4335');
 let iconeCarro=L.divIcon({className:'',html:'<div style="font-size:34px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))">🚗</div>',iconSize:[38,38],iconAnchor:[19,19]});
 function minhaLocalizacao(){
+liberarSom();
 if(!navigator.geolocation){alert('Seu celular não liberou localização');return;}
 let botao=document.getElementById('btnLocalizacao');
 botao.textContent='📍 Buscando sua localização...';
@@ -602,15 +798,20 @@ motivos.push('aeroporto +20%');
 multiplicador*=1.15;
 motivos.push('Fortaleza +15%');
 }
-let valor=(km*1.50+minutos*0.25)*multiplicador;
-let minimo=km*1.50;
-if(valor<minimo){
-valor=minimo;
-motivos.push('mínimo de R$ 1,50/km');
+if(km>0&&minutos/km>3){
+multiplicador*=1.10;
+motivos.push('trânsito lento +10%');
 }
-return {valor:valor,motivos:motivos};
+let taxaKm=1.40*multiplicador;
+if(taxaKm>2.00){
+taxaKm=2.00;
+motivos.push('teto de R$ 2,00/km');
+}
+if(taxaKm<1.40)taxaKm=1.40;
+return {valor:km*taxaKm,taxaKm:taxaKm,motivos:motivos};
 }
 function calcular(){
+liberarSom();
 if(!pontoOrigem||!pontoDestino){alert('Escolhe o endereço na lista de sugestões');return;}
 if(campoParada.value.trim()&&!pontoParada){alert('Escolhe a parada na lista de sugestões ou apaga o campo');return;}
 let pontos=pontoOrigem.lon+','+pontoOrigem.lat+';';
@@ -626,7 +827,7 @@ valorCorrida=preco.valor;
 ganhoMotorista=valorCorrida*0.80;
 taxaApp=valorCorrida*0.20;
 document.getElementById('resultado').textContent='🚗 '+categoriaSelecionada+' • '+kmCorrida.toFixed(1)+' km • '+Math.round(minutosCorrida)+' min - '+dinheiro(valorCorrida);
-document.getElementById('detalhePreco').textContent=preco.motivos.length?('Preço variável: '+preco.motivos.join(', ')):'Preço variável por distância e tempo, mínimo R$ 1,50/km';
+document.getElementById('detalhePreco').textContent=dinheiro(preco.taxaKm)+'/km'+(preco.motivos.length?(' • '+preco.motivos.join(', ')):' • preço normal');
 document.getElementById('btnSolicitar').style.display='block';
 if(rotaDesenhada)meuMapa.removeLayer(rotaDesenhada);
 if(marcadorOrigem)meuMapa.removeLayer(marcadorOrigem);
@@ -656,6 +857,10 @@ if(!corridaAtual)return;
 let link=location.href.split('?')[0]+'?corrida='+corridaAtual.key;
 let texto='🛡️ Acompanha minha viagem na TC Mobilidade ao vivo: '+link;
 window.open('https://wa.me/?text='+encodeURIComponent(texto),'_blank');
+}
+function compartilharRecibo(){
+if(!textoRecibo)return;
+window.open('https://wa.me/?text='+encodeURIComponent(textoRecibo),'_blank');
 }
 function atualizarAoVivo(c){
 let info=document.getElementById('aoVivoInfo');
@@ -700,6 +905,7 @@ meuMapa.fitBounds(rotaAoVivo.getBounds(),{padding:[40,40]});
 }
 function escutarCorrida(ref){
 corridaAtual=ref;
+ultimoStatusPassageiro='';
 document.getElementById('btnCompartilhar').style.display='block';
 ref.child('mensagens').on('child_added',function(foto){
 let caixa=document.getElementById('mensagensPassageiro');
@@ -709,6 +915,10 @@ caixa.scrollTop=caixa.scrollHeight;
 ref.on('value',function(foto){
 let c=foto.val();
 if(!c)return;
+if(!idAcompanhar&&ultimoStatusPassageiro&&ultimoStatusPassageiro!==c.status){
+if(c.status==='aceita'||c.status==='chegou')tocarAlerta();
+}
+ultimoStatusPassageiro=c.status;
 let statusEl=document.getElementById('status');
 statusEl.style.display='block';
 if(c.status==='agendada')statusEl.textContent='📅 Corrida agendada pra '+new Date(c.horaAgendada).toLocaleString('pt-BR');
@@ -730,6 +940,11 @@ let pix=document.getElementById('pixBox');
 pix.style.display='block';
 pix.innerHTML='<p style="margin:0 0 8px"><b>💸 Pagar '+dinheiro(c.valor)+' no Pix</b></p><p style="word-break:break-all">'+proteger(c.motoristaPix)+'</p><button class="aceitar" onclick="copiarPix()">Copiar chave Pix</button>';
 }
+let data=new Date(c.finalizadaEm||c.hora).toLocaleString('pt-BR');
+textoRecibo='🧾 RECIBO TC MOBILIDADE\n'+data+'\nPassageiro: '+c.nome+'\nMotorista: '+(c.motoristaNome||'-')+'\nCategoria: '+(c.categoria||'Carro')+'\nDe: '+c.origem+(c.parada?'\nParada: '+c.parada:'')+'\nPara: '+c.destino+'\nDistância: '+c.km+' km\nValor: '+dinheiro(c.valor);
+let recibo=document.getElementById('reciboBox');
+recibo.style.display='block';
+recibo.innerHTML='<p><b>🧾 Recibo TC Mobilidade</b></p><p>'+data+'</p><p><b>Passageiro:</b> '+proteger(c.nome)+'</p><p><b>Motorista:</b> '+proteger(c.motoristaNome||'-')+'</p><p><b>Categoria:</b> 🚗 '+proteger(c.categoria||'Carro')+'</p><p><b>De:</b> '+proteger(c.origem)+'</p>'+(c.parada?'<p><b>🟡 Parada:</b> '+proteger(c.parada)+'</p>':'')+'<p><b>Para:</b> '+proteger(c.destino)+'</p><p><b>Distância:</b> '+c.km+' km</p><p><b>Valor:</b> '+dinheiro(c.valor)+'</p><button class="aceitar" onclick="compartilharRecibo()">Enviar recibo no WhatsApp</button>';
 }
 if(c.status==='recusada')statusEl.textContent='Sem motorista no momento 😕';
 if(c.motoristaNome){
@@ -746,7 +961,10 @@ atualizarAoVivo(c);
 });
 }
 function solicitar(){
+liberarSom();
 if(!perfil){abrirCadastro();return;}
+banco.ref('bloqueados/'+chavePassageiro(perfil.telefone)).once('value',function(foto){
+if(foto.val()){alert('🚫 Sua conta está bloqueada. Fala com a TC Mobilidade.');return;}
 let agendamento=document.getElementById('agendamento').value;
 let horaAgendada=agendamento?new Date(agendamento).getTime():0;
 let agendada=horaAgendada>Date.now()+10*60*1000;
@@ -770,10 +988,12 @@ hora:Date.now()
 document.getElementById('btnSolicitar').style.display='none';
 document.getElementById('btnCancelar').style.display='block';
 document.getElementById('pixBox').style.display='none';
+document.getElementById('reciboBox').style.display='none';
 document.getElementById('aoVivoInfo').style.display='none';
 document.getElementById('mensagensPassageiro').innerHTML='';
 escutarCorrida(ref);
 if(agendada)alert('📅 Corrida agendada! Ela toca pros motoristas perto do horário.');
+});
 });
 }
 function enviarMensagemPassageiro(){
@@ -782,6 +1002,10 @@ let texto=campo.value.trim();
 if(!texto||!corridaAtual)return;
 corridaAtual.child('mensagens').push({de:'passageiro',nome:perfil.nome,texto:texto,hora:Date.now()});
 campo.value='';
+}
+function enviarRapidaPassageiro(texto){
+if(!corridaAtual||!perfil)return;
+corridaAtual.child('mensagens').push({de:'passageiro',nome:perfil.nome,texto:texto,hora:Date.now()});
 }
 document.getElementById('textoPassageiro').addEventListener('keydown',function(e){
 if(e.key==='Enter')enviarMensagemPassageiro();
@@ -824,6 +1048,7 @@ if(rastreandoId===id||!navigator.geolocation)return;
 pararRastreio();
 rastreandoId=id;
 rastreioWatch=navigator.geolocation.watchPosition(function(pos){
+minhaPosicaoCache={lat:pos.coords.latitude,lon:pos.coords.longitude};
 if(Date.now()-ultimoEnvioLocal<3000)return;
 ultimoEnvioLocal=Date.now();
 banco.ref('corridas/'+id).update({
@@ -840,6 +1065,8 @@ rastreandoId=null;
 function mudarStatus(id,status){
 if(status==='aceita'){
 if(!perfil){abrirCadastro();return;}
+banco.ref('bloqueados/'+chaveMotorista(perfil.cpf||'')).once('value',function(foto){
+if(foto.val()){alert('🚫 Sua conta de motorista está bloqueada.');return;}
 calcularMinhaNota(function(minhaNota){
 banco.ref('corridas/'+id).update({
 status:'aceita',motoristaNome:perfil.nome,motoristaTelefone:perfil.telefone,
@@ -848,6 +1075,7 @@ motoristaPlaca:perfil.placa||'',motoristaModelo:perfil.modelo||'',
 motoristaCor:perfil.cor||'',motoristaPix:perfil.pix||''
 });
 iniciarRastreio(id);
+});
 });
 }else if(status==='chegou'){
 banco.ref('corridas/'+id).update({status:'chegou',chegouEm:Date.now()});
@@ -887,6 +1115,9 @@ let texto=campo.value.trim();
 if(!texto)return;
 banco.ref('corridas/'+id+'/mensagens').push({de:'motorista',nome:perfil.nome,texto:texto,hora:Date.now()});
 campo.value='';
+}
+function enviarRapidaMotorista(id,texto){
+banco.ref('corridas/'+id+'/mensagens').push({de:'motorista',nome:perfil.nome,texto:texto,hora:Date.now()});
 }
 let rotasCache={};
 function desenharMapaCorrida(c,id){
@@ -1019,6 +1250,12 @@ html+='<button class="recusar" onclick="mudarStatus(\''+id+'\',\'recusada\')">Re
 if(emAndamento){
 html+='<div class="chat"><p style="margin:0 0 10px"><b>💬 Conversa com o passageiro</b></p>';
 html+='<div id="chat-'+id+'" class="mensagens"></div>';
+html+='<div class="rapidas">';
+html+='<button onclick="enviarRapidaMotorista(\''+id+'\',\'Cheguei 📍\')">Cheguei</button>';
+html+='<button onclick="enviarRapidaMotorista(\''+id+'\',\'Tô a caminho 🚗\')">Tô a caminho</button>';
+html+='<button onclick="enviarRapidaMotorista(\''+id+'\',\'Um minuto 🙏\')">Um minuto</button>';
+html+='<button onclick="enviarRapidaMotorista(\''+id+'\',\'Qual a referência? 🏠\')">Qual a referência?</button>';
+html+='</div>';
 html+='<div class="linhaChat"><input id="msg-'+id+'" placeholder="Digite sua mensagem">';
 html+='<button onclick="enviarMensagemMotorista(\''+id+'\')">Enviar</button></div></div>';
 }
@@ -1050,7 +1287,9 @@ desenharEstrelas(document.getElementById('estrelas-'+id),function(n){notasPassag
 }
 });
 primeiraLeitura=false;
+todasCorridasGlobal=todas;
 renderHistoricos(todas);
+renderAdmin();
 atualizarBotaoOnline();
 if(motoristaOnline){
 document.getElementById('vazio').style.display=temCorrida?'none':'block';
