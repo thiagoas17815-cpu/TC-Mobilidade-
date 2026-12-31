@@ -21,6 +21,7 @@ button{width:100%;padding:14px;font-size:17px;background:#007bff;color:#fff;bord
 .sugestoes{background:#fff;border:1px solid #ddd;border-radius:8px;margin-top:-6px;margin-bottom:10px}
 .sugestoes div{padding:10px;border-bottom:1px solid #eee;font-size:14px}
 #mapa{height:380px;width:100%}
+.mapaCorrida{height:220px;width:100%;border-radius:10px;margin:10px 0;z-index:0}
 #telaMotorista{display:none;padding:16px}
 .corrida{background:#fff;padding:16px;border-radius:10px;margin-bottom:14px}
 .corrida p{margin:6px 0;font-size:15px}
@@ -479,6 +480,32 @@ if(!texto)return;
 banco.ref('corridas/'+id+'/mensagens').push({de:'motorista',nome:perfil.nome,texto:texto,hora:Date.now()});
 campo.value='';
 }
+let rotasCache={};
+function desenharMapaCorrida(c,id){
+let elemento=document.getElementById('mapa-'+id);
+if(!elemento||!c.origemLat)return;
+let mapa=L.map(elemento,{zoomControl:false,attributionControl:false});
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapa);
+L.circleMarker([c.origemLat,c.origemLon],{color:'blue',fillColor:'blue',fillOpacity:1,radius:8}).addTo(mapa);
+L.circleMarker([c.destinoLat,c.destinoLon],{color:'red',fillColor:'red',fillOpacity:1,radius:8}).addTo(mapa);
+let limites=L.latLngBounds([[c.origemLat,c.origemLon],[c.destinoLat,c.destinoLon]]);
+mapa.fitBounds(limites,{padding:[25,25]});
+setTimeout(function(){mapa.invalidateSize();mapa.fitBounds(limites,{padding:[25,25]});},300);
+function desenharRota(geo){
+L.geoJSON(geo,{style:{color:'blue',weight:5}}).addTo(mapa);
+}
+if(rotasCache[id]){
+desenharRota(rotasCache[id]);
+}else{
+fetch('https://router.project-osrm.org/route/v1/driving/'+c.origemLon+','+c.origemLat+';'+c.destinoLon+','+c.destinoLat+'?overview=full&geometries=geojson')
+.then(function(r){return r.json();})
+.then(function(dados){
+rotasCache[id]=dados.routes[0].geometry;
+desenharRota(rotasCache[id]);
+})
+.catch(function(){});
+}
+}
 banco.ref('corridas').on('value',function(foto){
 let lista=document.getElementById('lista');
 lista.innerHTML='';
@@ -494,6 +521,7 @@ let html='';
 html+='<div class="pessoa"><img class="fotoPessoa" src="'+(c.foto||'')+'"><div><b>'+c.nome+'</b><br>Passageiro '+textoNota(c.notaMediaPassageiro)+'</div></div>';
 html+='<p><b>Embarque:</b> '+c.origem+'</p>';
 html+='<p><b>Destino:</b> '+c.destino+'</p>';
+html+='<div id="mapa-'+id+'" class="mapaCorrida"></div>';
 html+='<p class="valor">'+c.km+' km - R$ '+String(c.valor).replace('.',',')+'</p>';
 html+='<p><b>Status:</b> '+c.status+'</p>';
 if(c.status==='procurando'){
@@ -518,6 +546,7 @@ html+='<button class="aceitar" onclick="mudarStatus(\''+id+'\',\'finalizada\')">
 }
 div.innerHTML=html;
 lista.appendChild(div);
+desenharMapaCorrida(c,id);
 if(c.status==='aceita'||c.status==='chegou'){escutarChat(id);}
 if(c.status==='chegou'){
 desenharEstrelas(document.getElementById('estrelas-'+id),function(n){notasPassageiro[id]=n;});
