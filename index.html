@@ -42,6 +42,7 @@
   .estrelas span { cursor: pointer; color: #ccc; }
   .estrelas span.marcada { color: #ffb300; }
   #minhaNota { text-align: center; font-size: 17px; font-weight: bold; margin-bottom: 14px; }
+  #campoSenhaMotorista { display: none; background: #fff8e1; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
 </style>
 </head>
 <body>
@@ -52,11 +53,17 @@
   <input type="file" id="fotoInput" accept="image/*">
   <input id="cadNome" placeholder="Seu nome completo">
   <input id="cadTelefone" placeholder="Seu telefone / WhatsApp" type="tel">
-  <select id="cadTipo">
+  <select id="cadTipo" onchange="mostrarCampoSenha()">
     <option value="passageiro">Sou passageiro</option>
     <option value="motorista">Sou motorista</option>
     <option value="ambos">Sou os dois</option>
   </select>
+  <div id="campoSenhaMotorista">
+    <p style="margin:0 0 10px;"><b>🔐 Crie sua senha de motorista</b></p>
+    <input id="cadSenha" placeholder="Crie uma senha (mín. 4 números)" type="password" inputmode="numeric">
+    <input id="cadSenha2" placeholder="Repita a senha" type="password" inputmode="numeric">
+    <small>Já tem senha e só quer editar o perfil? Deixa em branco.</small>
+  </div>
   <div id="minhaNota"></div>
   <button class="aceitar" onclick="salvarCadastro()">Salvar cadastro</button>
   <button onclick="fecharCadastro()" style="background:#666;">Voltar</button>
@@ -100,7 +107,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
-const SENHA_MOTORISTA = "1234";
 let motoristaLiberado = sessionStorage.getItem('motoristaLiberado') === 'sim';
 
 firebase.initializeApp({
@@ -116,6 +122,18 @@ let banco = firebase.database();
 
 let perfil = JSON.parse(localStorage.getItem('perfil') || 'null');
 let fotoTemp = perfil ? perfil.foto : '';
+
+function chaveTelefone(tel) { return tel.replace(/\D/g, ''); }
+function embaralharSenha(senha) {
+  let h = 5381;
+  for (let i = 0; i < senha.length; i++) h = ((h * 33) ^ senha.charCodeAt(i)) >>> 0;
+  return 'tc' + h;
+}
+function mostrarCampoSenha() {
+  let tipo = document.getElementById('cadTipo').value;
+  document.getElementById('campoSenhaMotorista').style.display =
+    (tipo === 'motorista' || tipo === 'ambos') ? 'block' : 'none';
+}
 
 function textoNota(nota) {
   return nota ? `<span class="nota">⭐ ${Number(nota).toFixed(1)}</span>` : '<span class="nota">⭐ Novo</span>';
@@ -159,6 +177,9 @@ function abrirCadastro() {
         qtd ? `⭐ Minha nota: ${nota.toFixed(1)} (${qtd} avaliações)` : '⭐ Ainda sem avaliações';
     });
   }
+  document.getElementById('cadSenha').value = '';
+  document.getElementById('cadSenha2').value = '';
+  mostrarCampoSenha();
   document.getElementById('telaCadastro').style.display = 'block';
 }
 function fecharCadastro() {
@@ -168,24 +189,72 @@ function fecharCadastro() {
 function salvarCadastro() {
   let nome = document.getElementById('cadNome').value.trim();
   let telefone = document.getElementById('cadTelefone').value.trim();
+  let tipo = document.getElementById('cadTipo').value;
+  let senha = document.getElementById('cadSenha').value.trim();
+  let senha2 = document.getElementById('cadSenha2').value.trim();
   if (!nome || !telefone) { alert('Preenche nome e telefone'); return; }
-  perfil = { nome, telefone, foto: fotoTemp, tipo: document.getElementById('cadTipo').value };
-  localStorage.setItem('perfil', JSON.stringify(perfil));
-  document.getElementById('telaCadastro').style.display = 'none';
-  alert('Cadastro salvo, ' + nome + '!');
-  if (perfil.tipo === 'motorista') mostrar('motorista');
+
+  let ehMotorista = (tipo === 'motorista' || tipo === 'ambos');
+  if (ehMotorista && senha) {
+    if (senha.length < 4) { alert('A senha precisa de pelo menos 4 números'); return; }
+    if (senha !== senha2) { alert('As senhas não conferem'); return; }
+  }
+
+  let finalizar = () => {
+    perfil = { nome, telefone, foto: fotoTemp, tipo };
+    localStorage.setItem('perfil', JSON.stringify(perfil));
+    document.getElementById('telaCadastro').style.display = 'none';
+    alert('Cadastro salvo, ' + nome + '!');
+    if (ehMotorista) {
+      motoristaLiberado = true;
+      sessionStorage.setItem('motoristaLiberado', 'sim');
+      mostrar('motorista');
+    }
+  };
+
+  if (ehMotorista) {
+    let ref = banco.ref('motoristas/' + chaveTelefone(telefone));
+    ref.once('value', foto => {
+      let existente = foto.val();
+      if (senha) {
+        if (existente && existente.senha !== embaralharSenha(senha)) {
+          alert('Esse telefone já tem uma senha de motorista. Digita a senha atual pra entrar, ou fala com o suporte.');
+          return;
+        }
+        ref.set({ nome, senha: embaralharSenha(senha) }).then(finalizar);
+      } else if (existente) {
+        finalizar();
+      } else {
+        alert('Cria uma senha de motorista pra continuar');
+      }
+    });
+  } else {
+    finalizar();
+  }
 }
 if (!perfil) abrirCadastro();
 
 function mostrar(tela) {
   if (tela === 'motorista' && !motoristaLiberado) {
-    let senha = prompt('🔐 Digite a senha do motorista:');
-    if (senha !== SENHA_MOTORISTA) {
-      alert('Senha incorreta');
+    if (!perfil || perfil.tipo === 'passageiro') {
+      alert('Área só pra motoristas. Se você é motorista, vai em 👤 Perfil e muda teu cadastro pra Motorista, criando tua senha.');
       return;
     }
-    motoristaLiberado = true;
-    sessionStorage.setItem('motoristaLiberado', 'sim');
+    let senha = prompt('🔐 Olá, ' + perfil.nome + '! Digite sua senha de motorista:');
+    if (!senha) return;
+    banco.ref('motoristas/' + chaveTelefone(perfil.telefone)).once('value', foto => {
+      let registro = foto.val();
+      if (!registro) {
+        alert('Você ainda não criou senha. Vai em 👤 Perfil, cria tua senha e salva.');
+      } else if (registro.senha === embaralharSenha(senha.trim())) {
+        motoristaLiberado = true;
+        sessionStorage.setItem('motoristaLiberado', 'sim');
+        mostrar('motorista');
+      } else {
+        alert('Senha incorreta');
+      }
+    });
+    return;
   }
   document.getElementById('telaPassageiro').style.display = tela === 'passageiro' ? 'block' : 'none';
   document.getElementById('telaMotorista').style.display = tela === 'motorista' ? 'block' : 'none';
@@ -359,26 +428,4 @@ banco.ref('corridas').on('value', foto => {
       <p class="valor">${c.km} km - R$ ${String(c.valor).replace('.', ',')}</p>
       <p><b>Status:</b> ${c.status}</p>`;
     if (c.status === 'procurando') {
-      div.innerHTML += `<button class="aceitar" onclick="mudarStatus('${id}','aceita')">Aceitar corrida</button>
-        <button class="recusar" onclick="mudarStatus('${id}','recusada')">Recusar</button>`;
-    }
-    if (c.status === 'aceita') {
-      div.innerHTML += `<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.origemLat},${c.origemLon}">Ir buscar passageiro</a>
-        <button class="azul" onclick="mudarStatus('${id}','chegou')">Cheguei no local</button>`;
-    }
-    if (c.status === 'chegou') {
-      div.innerHTML += `<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.destinoLat},${c.destinoLon}">Levar ao destino</a>
-        <p style="text-align:center;"><b>Avalie o passageiro</b></p>
-        <div class="estrelas" style="text-align:center;" id="estrelas-${id}"></div>
-        <button class="aceitar" onclick="mudarStatus('${id}','finalizada')">Finalizar corrida</button>`;
-    }
-    lista.appendChild(div);
-    if (c.status === 'chegou') {
-      desenharEstrelas(document.getElementById('estrelas-' + id), n => notasPassageiro[id] = n);
-    }
-  });
-  document.getElementById('vazio').style.display = temCorrida ? 'none' : 'block';
-});
-</script>
-</body>
-</html>
+      div.innerHTML += `<bu
