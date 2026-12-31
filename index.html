@@ -43,6 +43,16 @@
   .estrelas span.marcada { color: #ffb300; }
   #minhaNota { text-align: center; font-size: 17px; font-weight: bold; margin-bottom: 14px; }
   #campoSenhaMotorista { display: none; background: #fff8e1; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
+  .chat { background: #ece5dd; border-radius: 10px; padding: 10px; margin: 12px 0; }
+  .mensagens { max-height: 220px; overflow-y: auto; margin-bottom: 10px; }
+  .bolha { max-width: 80%; padding: 8px 12px; border-radius: 12px; margin-bottom: 8px; font-size: 15px; clear: both; }
+  .bolha.minha { background: #dcf8c6; float: right; }
+  .bolha.dele { background: white; float: left; }
+  .bolha small { display: block; color: #888; font-size: 11px; margin-top: 2px; }
+  .linhaChat { display: flex; gap: 8px; clear: both; }
+  .linhaChat input { flex: 1; margin: 0; }
+  .linhaChat button { width: auto; margin: 0; padding: 12px 18px; background: #28a745; }
+  #chatPassageiro { display: none; }
 </style>
 </head>
 <body>
@@ -59,10 +69,12 @@
     <option value="ambos">Sou os dois</option>
   </select>
   <div id="campoSenhaMotorista">
-    <p style="margin:0 0 10px;"><b>🔐 Crie sua senha de motorista</b></p>
-    <input id="cadSenha" placeholder="Crie uma senha (mín. 4 números)" type="password" inputmode="numeric">
-    <input id="cadSenha2" placeholder="Repita a senha" type="password" inputmode="numeric">
-    <small>Já tem senha e só quer editar o perfil? Deixa em branco.</small>
+    <p style="margin:0 0 10px;"><b>🔐 Dados de motorista</b></p>
+    <input id="cadCpf" placeholder="Seu CPF (só números)" type="tel" inputmode="numeric" maxlength="14">
+    <input id="cadSenhaAtual" placeholder="Senha atual (só pra trocar)" type="password" inputmode="numeric">
+    <input id="cadSenha" placeholder="Nova senha (mín. 4 números)" type="password" inputmode="numeric">
+    <input id="cadSenha2" placeholder="Repita a nova senha" type="password" inputmode="numeric">
+    <small>Primeira vez? Deixa a senha atual em branco e cria a nova. Não quer trocar? Deixa as senhas em branco.</small>
   </div>
   <div id="minhaNota"></div>
   <button class="aceitar" onclick="salvarCadastro()">Salvar cadastro</button>
@@ -87,6 +99,14 @@
     <button id="btnSolicitar" onclick="solicitar()">Solicitar corrida</button>
     <div id="status">Procurando motorista...</div>
     <div id="cardMotorista"></div>
+    <div id="chatPassageiro" class="chat">
+      <p style="margin:0 0 10px;"><b>💬 Conversa com o motorista</b></p>
+      <div id="mensagensPassageiro" class="mensagens"></div>
+      <div class="linhaChat">
+        <input id="textoPassageiro" placeholder="Digite sua mensagem">
+        <button onclick="enviarMensagemPassageiro()">Enviar</button>
+      </div>
+    </div>
     <div id="avaliacao">
       <p><b>Avalie o motorista</b></p>
       <div class="estrelas" id="estrelasPassageiro"></div>
@@ -123,16 +143,36 @@ let banco = firebase.database();
 let perfil = JSON.parse(localStorage.getItem('perfil') || 'null');
 let fotoTemp = perfil ? perfil.foto : '';
 
-function chaveTelefone(tel) { return tel.replace(/\D/g, ''); }
-function embaralharSenha(senha) {
+function soNumeros(texto) { return (texto || '').replace(/\D/g, ''); }
+function embaralhar(texto) {
   let h = 5381;
-  for (let i = 0; i < senha.length; i++) h = ((h * 33) ^ senha.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < texto.length; i++) h = ((h * 33) ^ texto.charCodeAt(i)) >>> 0;
   return 'tc' + h;
+}
+function chaveMotorista(cpf) { return embaralhar('cpf' + soNumeros(cpf)); }
+function cpfValido(cpf) {
+  cpf = soNumeros(cpf);
+  if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
+  for (let t = 9; t < 11; t++) {
+    let soma = 0;
+    for (let i = 0; i < t; i++) soma += parseInt(cpf[i]) * (t + 1 - i);
+    let digito = (soma * 10) % 11;
+    if (digito === 10) digito = 0;
+    if (digito !== parseInt(cpf[t])) return false;
+  }
+  return true;
 }
 function mostrarCampoSenha() {
   let tipo = document.getElementById('cadTipo').value;
   document.getElementById('campoSenhaMotorista').style.display =
     (tipo === 'motorista' || tipo === 'ambos') ? 'block' : 'none';
+}
+function proteger(texto) {
+  return String(texto).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function bolhaHTML(m, meuLado) {
+  let hora = new Date(m.hora).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  return `<div class="bolha ${m.de === meuLado ? 'minha' : 'dele'}">${proteger(m.texto)}<small>${proteger(m.nome)} • ${hora}</small></div>`;
 }
 
 function textoNota(nota) {
@@ -171,12 +211,14 @@ function abrirCadastro() {
     document.getElementById('cadNome').value = perfil.nome;
     document.getElementById('cadTelefone').value = perfil.telefone;
     document.getElementById('cadTipo').value = perfil.tipo;
+    document.getElementById('cadCpf').value = perfil.cpf || '';
     if (perfil.foto) document.getElementById('fotoPreview').src = perfil.foto;
     calcularMinhaNota((nota, qtd) => {
       document.getElementById('minhaNota').textContent =
         qtd ? `⭐ Minha nota: ${nota.toFixed(1)} (${qtd} avaliações)` : '⭐ Ainda sem avaliações';
     });
   }
+  document.getElementById('cadSenhaAtual').value = '';
   document.getElementById('cadSenha').value = '';
   document.getElementById('cadSenha2').value = '';
   mostrarCampoSenha();
@@ -190,21 +232,26 @@ function salvarCadastro() {
   let nome = document.getElementById('cadNome').value.trim();
   let telefone = document.getElementById('cadTelefone').value.trim();
   let tipo = document.getElementById('cadTipo').value;
+  let cpf = soNumeros(document.getElementById('cadCpf').value);
+  let senhaAtual = document.getElementById('cadSenhaAtual').value.trim();
   let senha = document.getElementById('cadSenha').value.trim();
   let senha2 = document.getElementById('cadSenha2').value.trim();
   if (!nome || !telefone) { alert('Preenche nome e telefone'); return; }
 
   let ehMotorista = (tipo === 'motorista' || tipo === 'ambos');
-  if (ehMotorista && senha) {
-    if (senha.length < 4) { alert('A senha precisa de pelo menos 4 números'); return; }
-    if (senha !== senha2) { alert('As senhas não conferem'); return; }
+  if (ehMotorista) {
+    if (!cpfValido(cpf)) { alert('CPF inválido, confere os números'); return; }
+    if (senha) {
+      if (senha.length < 4) { alert('A senha precisa de pelo menos 4 números'); return; }
+      if (senha !== senha2) { alert('As senhas novas não conferem'); return; }
+    }
   }
 
-  let finalizar = () => {
-    perfil = { nome, telefone, foto: fotoTemp, tipo };
+  let finalizar = (msg) => {
+    perfil = { nome, telefone, foto: fotoTemp, tipo, cpf: ehMotorista ? cpf : (perfil ? perfil.cpf : '') };
     localStorage.setItem('perfil', JSON.stringify(perfil));
     document.getElementById('telaCadastro').style.display = 'none';
-    alert('Cadastro salvo, ' + nome + '!');
+    alert(msg || ('Cadastro salvo, ' + nome + '!'));
     if (ehMotorista) {
       motoristaLiberado = true;
       sessionStorage.setItem('motoristaLiberado', 'sim');
@@ -213,15 +260,16 @@ function salvarCadastro() {
   };
 
   if (ehMotorista) {
-    let ref = banco.ref('motoristas/' + chaveTelefone(telefone));
+    let ref = banco.ref('motoristas/' + chaveMotorista(cpf));
     ref.once('value', foto => {
       let existente = foto.val();
       if (senha) {
-        if (existente && existente.senha !== embaralharSenha(senha)) {
-          alert('Esse telefone já tem uma senha de motorista. Digita a senha atual pra entrar, ou fala com o suporte.');
+        if (existente && existente.senha !== embaralhar(senhaAtual)) {
+          alert('Esse CPF já tem senha. Pra trocar, digita primeiro a senha atual.');
           return;
         }
-        ref.set({ nome, senha: embaralharSenha(senha) }).then(finalizar);
+        ref.set({ nome, senha: embaralhar(senha) })
+          .then(() => finalizar(existente ? 'Senha trocada com sucesso! 🔐' : 'Motorista cadastrado com sucesso! 🔐'));
       } else if (existente) {
         finalizar();
       } else {
@@ -237,16 +285,21 @@ if (!perfil) abrirCadastro();
 function mostrar(tela) {
   if (tela === 'motorista' && !motoristaLiberado) {
     if (!perfil || perfil.tipo === 'passageiro') {
-      alert('Área só pra motoristas. Se você é motorista, vai em 👤 Perfil e muda teu cadastro pra Motorista, criando tua senha.');
+      alert('Área só pra motoristas. Se você é motorista, vai em 👤 Perfil e muda teu cadastro pra Motorista, com CPF e senha.');
+      return;
+    }
+    if (!perfil.cpf) {
+      alert('Falta teu CPF. Vai em 👤 Perfil, coloca o CPF e cria tua senha.');
+      abrirCadastro();
       return;
     }
     let senha = prompt('🔐 Olá, ' + perfil.nome + '! Digite sua senha de motorista:');
     if (!senha) return;
-    banco.ref('motoristas/' + chaveTelefone(perfil.telefone)).once('value', foto => {
+    banco.ref('motoristas/' + chaveMotorista(perfil.cpf)).once('value', foto => {
       let registro = foto.val();
       if (!registro) {
-        alert('Você ainda não criou senha. Vai em 👤 Perfil, cria tua senha e salva.');
-      } else if (registro.senha === embaralharSenha(senha.trim())) {
+        alert('Você ainda não criou senha. Vai em 👤 Perfil, coloca CPF, cria tua senha e salva.');
+      } else if (registro.senha === embaralhar(senha.trim())) {
         motoristaLiberado = true;
         sessionStorage.setItem('motoristaLiberado', 'sim');
         mostrar('motorista');
@@ -344,6 +397,13 @@ function solicitar() {
     document.getElementById('status').textContent = 'Procurando motorista...';
     document.getElementById('status').style.display = 'block';
     document.getElementById('btnCancelar').style.display = 'block';
+    document.getElementById('mensagensPassageiro').innerHTML = '';
+
+    corridaAtual.child('mensagens').on('child_added', foto => {
+      let caixa = document.getElementById('mensagensPassageiro');
+      caixa.innerHTML += bolhaHTML(foto.val(), 'passageiro');
+      caixa.scrollTop = caixa.scrollHeight;
+    });
 
     corridaAtual.on('value', foto => {
       let c = foto.val(); if (!c) return;
@@ -351,103 +411,4 @@ function solicitar() {
       if (c.status === 'chegou') document.getElementById('status').textContent = 'Motorista chegou no local!';
       if (c.status === 'finalizada') {
         document.getElementById('status').textContent = 'Corrida finalizada. Obrigado!';
-        document.getElementById('btnCancelar').style.display = 'none';
-        if (!c.notaMotorista) document.getElementById('avaliacao').style.display = 'block';
-      }
-      if (c.status === 'recusada') document.getElementById('status').textContent = 'Sem motorista no momento 😕';
-      if (c.motoristaNome) {
-        let card = document.getElementById('cardMotorista');
-        card.style.display = 'block';
-        card.innerHTML = `<div class="pessoa"><img class="fotoPessoa" src="${c.motoristaFoto || ''}"><div><b>${c.motoristaNome}</b><br>Motorista ${textoNota(c.notaMediaMotorista)}</div></div>`;
-      }
-    });
-  });
-}
-
-function desenharEstrelas(caixa, aoClicar) {
-  caixa.innerHTML = '';
-  for (let i = 1; i <= 5; i++) {
-    let s = document.createElement('span');
-    s.textContent = '★';
-    s.onclick = () => {
-      aoClicar(i);
-      [...caixa.children].forEach((el, idx) => el.className = idx < i ? 'marcada' : '');
-    };
-    caixa.appendChild(s);
-  }
-}
-desenharEstrelas(document.getElementById('estrelasPassageiro'), n => notaEscolhida = n);
-
-function enviarNotaMotorista() {
-  if (!notaEscolhida) { alert('Toca nas estrelas pra dar a nota'); return; }
-  corridaAtual.child('notaMotorista').set(notaEscolhida);
-  document.getElementById('avaliacao').innerHTML = '<b>Obrigado pela avaliação! ⭐</b>';
-}
-
-function cancelar() {
-  if (corridaAtual) corridaAtual.child('status').set('cancelada');
-  document.getElementById('status').style.display = 'none';
-  document.getElementById('btnCancelar').style.display = 'none';
-  document.getElementById('cardMotorista').style.display = 'none';
-  document.getElementById('btnSolicitar').style.display = 'block';
-}
-
-let notasPassageiro = {};
-function mudarStatus(id, status) {
-  if (status === 'aceita') {
-    if (!perfil) { abrirCadastro(); return; }
-    calcularMinhaNota(minhaNota => {
-      banco.ref('corridas/' + id).update({
-        status: 'aceita', motoristaNome: perfil.nome,
-        motoristaFoto: perfil.foto || '', notaMediaMotorista: minhaNota
-      });
-    });
-  } else if (status === 'finalizada') {
-    banco.ref('corridas/' + id).update({
-      status: 'finalizada', notaPassageiro: notasPassageiro[id] || 5
-    });
-  } else {
-    banco.ref('corridas/' + id + '/status').set(status);
-  }
-}
-
-banco.ref('corridas').on('value', foto => {
-  let lista = document.getElementById('lista');
-  lista.innerHTML = '';
-  let temCorrida = false;
-  foto.forEach(item => {
-    let c = item.val(); let id = item.key;
-    if (c.status === 'finalizada' || c.status === 'cancelada' || c.status === 'recusada') return;
-    temCorrida = true;
-    let div = document.createElement('div');
-    div.className = 'corrida';
-    div.innerHTML = `
-      <div class="pessoa"><img class="fotoPessoa" src="${c.foto || ''}"><div><b>${c.nome}</b><br>Passageiro ${textoNota(c.notaMediaPassageiro)}</div></div>
-      <p><b>Embarque:</b> ${c.origem}</p>
-      <p><b>Destino:</b> ${c.destino}</p>
-      <p class="valor">${c.km} km - R$ ${String(c.valor).replace('.', ',')}</p>
-      <p><b>Status:</b> ${c.status}</p>`;
-    if (c.status === 'procurando') {
-      div.innerHTML += `<button class="aceitar" onclick="mudarStatus('${id}','aceita')">Aceitar corrida</button>
-        <button class="recusar" onclick="mudarStatus('${id}','recusada')">Recusar</button>`;
-    }
-    if (c.status === 'aceita') {
-      div.innerHTML += `<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.origemLat},${c.origemLon}">Ir buscar passageiro</a>
-        <button class="azul" onclick="mudarStatus('${id}','chegou')">Cheguei no local</button>`;
-    }
-    if (c.status === 'chegou') {
-      div.innerHTML += `<a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.destinoLat},${c.destinoLon}">Levar ao destino</a>
-        <p style="text-align:center;"><b>Avalie o passageiro</b></p>
-        <div class="estrelas" style="text-align:center;" id="estrelas-${id}"></div>
-        <button class="aceitar" onclick="mudarStatus('${id}','finalizada')">Finalizar corrida</button>`;
-    }
-    lista.appendChild(div);
-    if (c.status === 'chegou') {
-      desenharEstrelas(document.getElementById('estrelas-' + id), n => notasPassageiro[id] = n);
-    }
-  });
-  document.getElementById('vazio').style.display = temCorrida ? 'none' : 'block';
-});
-</script>
-</body>
-</html>
+        document.get
