@@ -35,6 +35,7 @@
   .fotoPessoa { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; background: #ddd; vertical-align: middle; margin-right: 10px; }
   .pessoa { display: flex; align-items: center; margin-bottom: 10px; }
   .pessoa b { font-size: 17px; }
+  .nota { color: #f57c00; font-weight: bold; }
   #cardMotorista { display: none; background: #e8f5e9; padding: 14px; border-radius: 10px; margin: 12px 0; }
   #avaliacao { display: none; background: #fff8e1; padding: 14px; border-radius: 10px; margin: 12px 0; text-align: center; }
   .estrelas { font-size: 38px; letter-spacing: 4px; }
@@ -110,9 +111,23 @@ firebase.initializeApp({
 });
 let banco = firebase.database();
 
-// ---------- CADASTRO ----------
 let perfil = JSON.parse(localStorage.getItem('perfil') || 'null');
 let fotoTemp = perfil ? perfil.foto : '';
+
+function textoNota(nota) {
+  return nota ? `<span class="nota">⭐ ${Number(nota).toFixed(1)}</span>` : '<span class="nota">⭐ Novo</span>';
+}
+function calcularMinhaNota(pronto) {
+  banco.ref('corridas').once('value', foto => {
+    let soma = 0, qtd = 0;
+    foto.forEach(item => {
+      let c = item.val();
+      if (c.motoristaNome === perfil.nome && c.notaMotorista) { soma += c.notaMotorista; qtd++; }
+      if (c.nome === perfil.nome && c.notaPassageiro) { soma += c.notaPassageiro; qtd++; }
+    });
+    pronto(qtd ? soma / qtd : 0, qtd);
+  });
+}
 
 document.getElementById('fotoInput').addEventListener('change', function() {
   let arquivo = this.files[0];
@@ -136,7 +151,10 @@ function abrirCadastro() {
     document.getElementById('cadTelefone').value = perfil.telefone;
     document.getElementById('cadTipo').value = perfil.tipo;
     if (perfil.foto) document.getElementById('fotoPreview').src = perfil.foto;
-    mostrarMinhaNota();
+    calcularMinhaNota((nota, qtd) => {
+      document.getElementById('minhaNota').textContent =
+        qtd ? `⭐ Minha nota: ${nota.toFixed(1)} (${qtd} avaliações)` : '⭐ Ainda sem avaliações';
+    });
   }
   document.getElementById('telaCadastro').style.display = 'block';
 }
@@ -154,21 +172,8 @@ function salvarCadastro() {
   alert('Cadastro salvo, ' + nome + '!');
   if (perfil.tipo === 'motorista') mostrar('motorista');
 }
-function mostrarMinhaNota() {
-  banco.ref('corridas').once('value', foto => {
-    let soma = 0, qtd = 0;
-    foto.forEach(item => {
-      let c = item.val();
-      if (c.motoristaNome === perfil.nome && c.notaMotorista) { soma += c.notaMotorista; qtd++; }
-      if (c.nome === perfil.nome && c.notaPassageiro) { soma += c.notaPassageiro; qtd++; }
-    });
-    document.getElementById('minhaNota').textContent =
-      qtd ? `⭐ Minha nota: ${(soma/qtd).toFixed(1)} (${qtd} avaliações)` : '⭐ Ainda sem avaliações';
-  });
-}
 if (!perfil) abrirCadastro();
 
-// ---------- TELAS ----------
 function mostrar(tela) {
   document.getElementById('telaPassageiro').style.display = tela === 'passageiro' ? 'block' : 'none';
   document.getElementById('telaMotorista').style.display = tela === 'motorista' ? 'block' : 'none';
@@ -177,7 +182,6 @@ function mostrar(tela) {
   if (tela === 'passageiro') setTimeout(() => meuMapa.invalidateSize(), 300);
 }
 
-// ---------- MAPA / PASSAGEIRO ----------
 let meuMapa = L.map('mapa').setView([-3.97, -38.52], 12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(meuMapa);
 setTimeout(() => meuMapa.invalidateSize(), 500);
@@ -245,35 +249,37 @@ function calcular() {
 
 function solicitar() {
   if (!perfil) { abrirCadastro(); return; }
-  corridaAtual = banco.ref('corridas').push();
-  corridaAtual.set({
-    nome: perfil.nome, telefone: perfil.telefone, foto: perfil.foto || '',
-    origem: campoOrigem.value, destino: campoDestino.value,
-    origemLat: pontoOrigem.lat, origemLon: pontoOrigem.lon,
-    destinoLat: pontoDestino.lat, destinoLon: pontoDestino.lon,
-    km: kmCorrida.toFixed(1), valor: valorCorrida.toFixed(2),
-    status: 'procurando', hora: Date.now()
-  });
-  document.getElementById('btnSolicitar').style.display = 'none';
-  document.getElementById('status').textContent = 'Procurando motorista...';
-  document.getElementById('status').style.display = 'block';
-  document.getElementById('btnCancelar').style.display = 'block';
+  calcularMinhaNota(minhaNota => {
+    corridaAtual = banco.ref('corridas').push();
+    corridaAtual.set({
+      nome: perfil.nome, foto: perfil.foto || '', notaMediaPassageiro: minhaNota,
+      origem: campoOrigem.value, destino: campoDestino.value,
+      origemLat: pontoOrigem.lat, origemLon: pontoOrigem.lon,
+      destinoLat: pontoDestino.lat, destinoLon: pontoDestino.lon,
+      km: kmCorrida.toFixed(1), valor: valorCorrida.toFixed(2),
+      status: 'procurando', hora: Date.now()
+    });
+    document.getElementById('btnSolicitar').style.display = 'none';
+    document.getElementById('status').textContent = 'Procurando motorista...';
+    document.getElementById('status').style.display = 'block';
+    document.getElementById('btnCancelar').style.display = 'block';
 
-  corridaAtual.on('value', foto => {
-    let c = foto.val(); if (!c) return;
-    if (c.status === 'aceita') document.getElementById('status').textContent = 'Motorista aceitou! Ele está a caminho 🚗';
-    if (c.status === 'chegou') document.getElementById('status').textContent = 'Motorista chegou no local!';
-    if (c.status === 'finalizada') {
-      document.getElementById('status').textContent = 'Corrida finalizada. Obrigado!';
-      document.getElementById('btnCancelar').style.display = 'none';
-      if (!c.notaMotorista) document.getElementById('avaliacao').style.display = 'block';
-    }
-    if (c.status === 'recusada') document.getElementById('status').textContent = 'Sem motorista no momento 😕';
-    if (c.motoristaNome) {
-      let card = document.getElementById('cardMotorista');
-      card.style.display = 'block';
-      card.innerHTML = `<div class="pessoa"><img class="fotoPessoa" src="${c.motoristaFoto || ''}"><div><b>${c.motoristaNome}</b><br>Motorista<br>${c.motoristaTelefone || ''}</div></div>`;
-    }
+    corridaAtual.on('value', foto => {
+      let c = foto.val(); if (!c) return;
+      if (c.status === 'aceita') document.getElementById('status').textContent = 'Motorista aceitou! Ele está a caminho 🚗';
+      if (c.status === 'chegou') document.getElementById('status').textContent = 'Motorista chegou no local!';
+      if (c.status === 'finalizada') {
+        document.getElementById('status').textContent = 'Corrida finalizada. Obrigado!';
+        document.getElementById('btnCancelar').style.display = 'none';
+        if (!c.notaMotorista) document.getElementById('avaliacao').style.display = 'block';
+      }
+      if (c.status === 'recusada') document.getElementById('status').textContent = 'Sem motorista no momento 😕';
+      if (c.motoristaNome) {
+        let card = document.getElementById('cardMotorista');
+        card.style.display = 'block';
+        card.innerHTML = `<div class="pessoa"><img class="fotoPessoa" src="${c.motoristaFoto || ''}"><div><b>${c.motoristaNome}</b><br>Motorista ${textoNota(c.notaMediaMotorista)}</div></div>`;
+      }
+    });
   });
 }
 
@@ -305,14 +311,15 @@ function cancelar() {
   document.getElementById('btnSolicitar').style.display = 'block';
 }
 
-// ---------- MOTORISTA ----------
 let notasPassageiro = {};
 function mudarStatus(id, status) {
   if (status === 'aceita') {
     if (!perfil) { abrirCadastro(); return; }
-    banco.ref('corridas/' + id).update({
-      status: 'aceita', motoristaNome: perfil.nome,
-      motoristaTelefone: perfil.telefone, motoristaFoto: perfil.foto || ''
+    calcularMinhaNota(minhaNota => {
+      banco.ref('corridas/' + id).update({
+        status: 'aceita', motoristaNome: perfil.nome,
+        motoristaFoto: perfil.foto || '', notaMediaMotorista: minhaNota
+      });
     });
   } else if (status === 'finalizada') {
     banco.ref('corridas/' + id).update({
@@ -334,7 +341,7 @@ banco.ref('corridas').on('value', foto => {
     let div = document.createElement('div');
     div.className = 'corrida';
     div.innerHTML = `
-      <div class="pessoa"><img class="fotoPessoa" src="${c.foto || ''}"><div><b>${c.nome}</b><br>Passageiro<br>${c.telefone || ''}</div></div>
+      <div class="pessoa"><img class="fotoPessoa" src="${c.foto || ''}"><div><b>${c.nome}</b><br>Passageiro ${textoNota(c.notaMediaPassageiro)}</div></div>
       <p><b>Embarque:</b> ${c.origem}</p>
       <p><b>Destino:</b> ${c.destino}</p>
       <p class="valor">${c.km} km - R$ ${String(c.valor).replace('.', ',')}</p>
