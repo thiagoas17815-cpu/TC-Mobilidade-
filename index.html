@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thiago Mobilidade</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #f2f2f2; }
+  .topo { background: #111; padding: 12px; display: flex; gap: 10px; }
+  .topo button { flex: 1; padding: 12px; font-size: 16px; border: none; border-radius: 8px; background: #333; color: white; margin: 0; }
+  .topo button.ativo { background: #28a745; }
+  .caixa { background: white; padding: 16px; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  input { width: 100%; padding: 12px; margin-bottom: 10px; font-size: 16px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 8px; }
+  button { width: 100%; padding: 14px; font-size: 17px; background: #007bff; color: white; border: none; border-radius: 8px; margin-bottom: 10px; }
+  #btnSolicitar { background: #28a745; display: none; }
+  #btnCancelar { background: #dc3545; display: none; }
+  #resultado { font-size: 18px; font-weight: bold; margin: 12px 0; }
+  #status { font-size: 17px; font-weight: bold; color: #28a745; margin: 12px 0; display: none; }
+  .sugestoes { background: white; border: 1px solid #ddd; border-radius: 8px; margin-top: -6px; margin-bottom: 10px; }
+  .sugestoes div { padding: 10px; border-bottom: 1px solid #eee; font-size: 14px; }
+  #mapa { height: 380px; width: 100%; }
+  #telaMotorista { display: none; padding: 16px; }
+  .corrida { background: white; padding: 16px; border-radius: 10px; margin-bottom: 14px; }
+  .corrida p { margin: 6px 0; font-size: 15px; }
+  .valor { font-size: 20px; font-weight: bold; }
+  .aceitar { background: #28a745; }
+  .recusar { background: #dc3545; }
+  .azul { background: #007bff; }
+  a.botao { display: block; text-align: center; padding: 14px; font-size: 17px; background: #333; color: white; border-radius: 8px; text-decoration: none; margin-bottom: 10px; }
+  #vazio { color: #666; }
+</style>
+</head>
+<body>
+
+<div class="topo">
+  <button id="abaPassageiro" class="ativo" onclick="mostrar('passageiro')">Passageiro</button>
+  <button id="abaMotorista" onclick="mostrar('motorista')">Motorista</button>
+</div>
+
+<div id="telaPassageiro">
+  <div class="caixa">
+    <h1>Thiago Mobilidade</h1>
+    <input id="nome" placeholder="Seu nome">
+    <input id="origem" placeholder="Onde você está? (embarque)">
+    <div id="sugOrigem" class="sugestoes"></div>
+    <input id="destino" placeholder="Para onde vai? (desembarque)">
+    <div id="sugDestino" class="sugestoes"></div>
+    <button onclick="calcular()">Calcular corrida</button>
+    <div id="resultado"></div>
+    <button id="btnSolicitar" onclick="solicitar()">Solicitar corrida</button>
+    <div id="status">Procurando motorista...</div>
+    <button id="btnCancelar" onclick="cancelar()">Cancelar corrida</button>
+  </div>
+  <div id="mapa"></div>
+</div>
+
+<div id="telaMotorista">
+  <h1>Motorista 🚗</h1>
+  <p id="vazio">Nenhuma corrida no momento. Deixa essa tela aberta.</p>
+  <div id="lista"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyCZSmXNcfSpfcAb9KkP99Glcx6-i7kVpHI",
+  authDomain: "thiago-mobilidade-db4a1.firebaseapp.com",
+  databaseURL: "https://thiago-mobilidade-db4a1-default-rtdb.firebaseio.com",
+  projectId: "thiago-mobilidade-db4a1",
+  storageBucket: "thiago-mobilidade-db4a1.firebasestorage.app",
+  messagingSenderId: "898361292442",
+  appId: "1:898361292442:web:1db05a3c183021cd815123"
+});
+let banco = firebase.database();
+
+function mostrar(tela) {
+  document.getElementById('telaPassageiro').style.display = tela === 'passageiro' ? 'block' : 'none';
+  document.getElementById('telaMotorista').style.display = tela === 'motorista' ? 'block' : 'none';
+  document.getElementById('abaPassageiro').className = tela === 'passageiro' ? 'ativo' : '';
+  document.getElementById('abaMotorista').className = tela === 'motorista' ? 'ativo' : '';
+  if (tela === 'passageiro') setTimeout(() => meuMapa.invalidateSize(), 300);
+}
+
+let meuMapa = L.map('mapa').setView([-3.97, -38.52], 12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(meuMapa);
+setTimeout(() => meuMapa.invalidateSize(), 500);
+
+let pontoOrigem = null;
+let pontoDestino = null;
+let rotaDesenhada = null;
+let marcadorOrigem = null;
+let marcadorDestino = null;
+let kmCorrida = 0;
+let valorCorrida = 0;
+let esperaOrigem = null;
+let esperaDestino = null;
+let corridaAtual = null;
+
+function buscarEndereco(texto, caixaSugestoes, campo, guardar) {
+  if (texto.length < 4) { caixaSugestoes.innerHTML = ''; return; }
+  caixaSugestoes.innerHTML = '<div>Buscando...</div>';
+  fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&q=${encodeURIComponent(texto)}`)
+    .then(r => r.json())
+    .then(lista => {
+      caixaSugestoes.innerHTML = '';
+      if (lista.length === 0) {
+        caixaSugestoes.innerHTML = '<div>Nada encontrado, tenta escrever diferente</div>';
+        return;
+      }
+      lista.forEach(lugar => {
+        let item = document.createElement('div');
+        item.textContent = lugar.display_name;
+        item.onclick = () => {
+          campo.value = lugar.display_name;
+          guardar({ lat: parseFloat(lugar.lat), lon: parseFloat(lugar.lon) });
+          caixaSugestoes.innerHTML = '';
+        };
+        caixaSugestoes.appendChild(item);
+      });
+    })
+    .catch(() => {
+      caixaSugestoes.innerHTML = '<div>Busca falhou, espera um pouco e tenta de novo</div>';
+    });
+}
+
+let campoOrigem = document.getElementById('origem');
+let campoDestino = document.getElementById('destino');
+
+campoOrigem.addEventListener('input', () => {
+  pontoOrigem = null;
+  clearTimeout(esperaOrigem);
+  esperaOrigem = setTimeout(() => {
+    buscarEndereco(campoOrigem.value, document.getElementById('sugOrigem'), campoOrigem, p => pontoOrigem = p);
+  }, 800);
+});
+
+campoDestino.addEventListener('input', () => {
+  pontoDestino = null;
+  clearTimeout(esperaDestino);
+  esperaDestino = setTimeout(() => {
+    buscarEndereco(campoDestino.value, document.getElementById('sugDestino'), campoDestino, p => pontoDestino = p);
+  }, 800);
+});
+
+function calcular() {
+  if (!pontoOrigem || !pontoDestino) {
+    alert('Escolhe o endereço na lista de sugestões');
+    return;
+  }
+  let url = `https://router.project-osrm.org/route/v1/driving/${pontoOrigem.lon},${pontoOrigem.lat};${pontoDestino.lon},${pontoDestino.lat}?overview=full&geometries=geojson`;
+  fetch(url)
+    .then(r => r.json())
+    .then(dados => {
+      kmCorrida = dados.routes[0].distance / 1000;
+      valorCorrida = 5 + kmCorrida * 2;
+      document.getElementById('resultado').textContent =
+        `${kmCorrida.toFixed(1)} km - R$ ${valorCorrida.toFixed(2).replace('.', ',')}`;
+      document.getElementById('btnSolicitar').style.display = 'block';
+
+      if (rotaDesenhada) meuMapa.removeLayer(rotaDesenhada);
+      if (marcadorOrigem) meuMapa.removeLayer(marcadorOrigem);
+      if (marcadorDestino) meuMapa.removeLayer(marcadorDestino);
+
+      rotaDesenhada = L.geoJSON(dados.routes[0].geometry, { style: { color: 'blue', weight: 5 } }).addTo(meuMapa);
+      marcadorOrigem = L.circleMarker([pontoOrigem.lat, pontoOrigem.lon], { color: 'blue', fillColor: 'blue', fillOpacity: 1, radius: 8 }).addTo(meuMapa);
+      marcadorDestino = L.circleMarker([pontoDestino.lat, pontoDestino.lon], { color: 'red', fillColor: 'red', fillOpacity: 1, radius: 8 }).addTo(meuMapa);
+      meuMapa.invalidateSize();
+      meuMapa.fitBounds(rotaDesenhada.getBounds());
+    })
+    .catch(() => alert('Falhou ao calcular, tenta de novo'));
+}
+
+function solicitar() {
+  let nome = document.getElementById('nome').value.trim();
+  if (!nome) {
+    alert('Preenche seu nome');
+    return;
+  }
+  corridaAtual = banco.ref('corridas').push();
+  corridaAtual.set({
+    nome: nome,
+    origem: campoOrigem.value,
+    destino: campoDestino.value,
+    origemLat: pontoOrigem.lat,
+    origemLon: pontoOrigem.lon,
+    destinoLat: pontoDestino.lat,
+    destinoLon: pontoDestino.lon,
+    km: kmCorrida.toFixed(1),
+    valor: valorCorrida.toFixed(2),
+    status: 'procurando',
+    hora: Date.now()
+  });
+
+  document.getElementById('btnSolicitar').style.display = 'none';
+  document.getElementById('status').textContent = 'Procurando motorista...';
+  document.getElementById('status').style.display = 'block';
+  document.getElementById('btnCancelar').style.display = 'block';
+
+  corridaAtual.child('status').on('value', foto => {
+    let s = foto.val();
+    if (s === 'aceita') document.getElementById('status').textContent = 'Motorista aceitou! Ele está a caminho 🚗';
+    if (s === 'chegou') document.getElementById('status').textContent = 'Motorista chegou no local!';
+    if (s === 'finalizada') document.getElementById('status').textContent = 'Corrida finalizada. Obrigado!';
+    if (s === 'recusada') document.getElementById('status').textContent = 'Sem motorista no momento 😕';
+  });
+}
+
+function cancelar() {
+  if (corridaAtual) corridaAtual.child('status').set('cancelada');
+  document.getElementById('status').style.display = 'none';
+  document.getElementById('btnCancelar').style.display = 'none';
+  document.getElementById('btnSolicitar').style.display = 'block';
+}
+
+function mudarStatus(id, status) {
+  banco.ref('corridas/' + id + '/status').set(status);
+}
+
+banco.ref('corridas').on('value', foto => {
+  let lista = document.getElementById('lista');
+  lista.innerHTML = '';
+  let temCorrida = false;
+
+  foto.forEach(item => {
+    let c = item.val();
+    let id = item.key;
+    if (c.status === 'finalizada' || c.status === 'cancelada' || c.status === 'recusada') return;
+    temCorrida = true;
+
+    let div = document.createElement('div');
+    div.className = 'corrida';
+    div.innerHTML = `
+      <p><b>Passageiro:</b> ${c.nome}</p>
+      <p><b>Embarque:</b> ${c.origem}</p>
+      <p><b>Destino:</b> ${c.destino}</p>
+      <p class="valor">${c.km} km - R$ ${String(c.valor).replace('.', ',')}</p>
+      <p><b>Status:</b> ${c.status}</p>
+    `;
+
+    if (c.status === 'procurando') {
+      div.innerHTML += `
+        <button class="aceitar" onclick="mudarStatus('${id}', 'aceita')">Aceitar corrida</button>
+        <button class="recusar" onclick="mudarStatus('${id}', 'recusada')">Recusar</button>
+      `;
+    }
+    if (c.status === 'aceita') {
+      div.innerHTML += `
+        <a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.origemLat},${c.origemLon}">Ir buscar passageiro</a>
+        <button class="azul" onclick="mudarStatus('${id}', 'chegou')">Cheguei no local</button>
+      `;
+    }
+    if (c.status === 'chegou') {
+      div.innerHTML += `
+        <a class="botao" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${c.destinoLat},${c.destinoLon}">Levar ao destino</a>
+        <button class="aceitar" onclick="mudarStatus('${id}', 'finalizada')">Finalizar corrida</button>
+      `;
+    }
+    lista.appendChild(div);
+  });
+
+  document.getElementById('vazio').style.display = temCorrida ? 'none' : 'block';
+});
+</script>
+</body>
+</html>
