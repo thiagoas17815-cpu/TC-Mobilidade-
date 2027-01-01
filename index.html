@@ -991,4 +991,34 @@ campo.value=lugar.formatted_address;
 guardar({lat:lugar.geometry.location.lat(),lon:lugar.geometry.location.lng()});
 caixa.innerHTML='';talvezCalcular()};
 caixa.appendChild(item)})})}
+  </script><script>
+function buscarEndereco(texto,caixa,campo,guardar,campoNum){
+let numero=campoNum.value.trim()||numeroDigitado(texto);
+let busca=limparBusca(texto)+(numero?', '+numero:'');
+if(busca.length<4){caixa.innerHTML='';return}
+if(!/itaitinga|fortaleza|eusébio|eusebio|pacatuba|maracanaú|maracanau|horizonte|cascavel/i.test(busca))busca+=', Itaitinga, CE';
+caixa.innerHTML='<div>Buscando...</div>';
+let respondeu=false;
+function mostrar(nome,lat,lon,num){
+let item=document.createElement('div');item.textContent=nome;
+item.onclick=()=>{if(num)campoNum.value=num;else if(numero)campoNum.value=numero;
+campo.value=nome;guardar({lat:lat,lon:lon});caixa.innerHTML='';talvezCalcular()};
+caixa.appendChild(item)}
+function peloOutroMapa(){
+if(respondeu)return;respondeu=true;
+fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&addressdetails=1&viewbox=-38.80,-3.50,-38.20,-4.20&bounded=0&q='+encodeURIComponent(busca))
+.then(r=>r.json()).then(lista=>{caixa.innerHTML='';
+if(!lista.length){caixa.innerHTML='<div>Nada encontrado. Confere rua, número e cidade.</div>';return}
+lista.forEach(l=>mostrar(l.display_name,+l.lat,+l.lon,l.address&&l.address.house_number))})
+.catch(()=>caixa.innerHTML='<div>Busca falhou, tenta de novo</div>')}
+setTimeout(peloOutroMapa,6000);
+try{
+new google.maps.Geocoder().geocode({address:busca,componentRestrictions:{country:'BR'}},(res,status)=>{
+if(respondeu)return;
+if(status!='OK'||!res.length)return peloOutroMapa();
+respondeu=true;caixa.innerHTML='';
+res.slice(0,5).forEach(l=>{
+let comp=l.address_components.find(c=>c.types.includes('street_number'));
+mostrar(l.formatted_address,l.geometry.location.lat(),l.geometry.location.lng(),comp&&comp.long_name)})})
+}catch(e){peloOutroMapa()}}
   </script></body></html>
