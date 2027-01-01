@@ -1044,4 +1044,32 @@ caixa.innerHTML='';
 lista.forEach(l=>mostrar(l.display_name,+l.lat,+l.lon,l.address&&l.address.house_number))})
 .catch(()=>tentar())}
 tentar()}
+</script><script>
+function buscarEndereco(texto,caixa,campo,guardar,campoNum){
+let numero=campoNum.value.trim()||numeroDigitado(texto);
+let rua=limparBusca(texto);
+if(rua.length<4){caixa.innerHTML='';return}
+let busca=rua+(numero?', '+numero:'');
+caixa.innerHTML='<div>Buscando no Google...</div>';
+if(!window.google||!google.maps||!google.maps.Geocoder){
+caixa.innerHTML='<div>ERRO: Google Maps não carregou no site</div>';return}
+let respondeu=false;
+setTimeout(()=>{if(!respondeu)caixa.innerHTML='<div>ERRO: Google não respondeu em 8 segundos</div>'},8000);
+new google.maps.Geocoder().geocode(
+{address:busca,componentRestrictions:{country:'BR'},
+bounds:new google.maps.LatLngBounds({lat:-4.35,lng:-38.95},{lat:-3.55,lng:-38.15})},
+(res,status)=>{
+respondeu=true;caixa.innerHTML='';
+if(status!='OK'||!res.length){
+caixa.innerHTML='<div>ERRO do Google: '+status+'</div>';return}
+res.slice(0,6).forEach(l=>{
+let item=document.createElement('div');
+item.textContent=l.formatted_address;
+item.onclick=()=>{
+let comp=l.address_components.find(c=>c.types.includes('street_number'));
+campoNum.value=comp?comp.long_name:numero;
+campo.value=l.formatted_address;
+guardar({lat:l.geometry.location.lat(),lon:l.geometry.location.lng()});
+caixa.innerHTML='';talvezCalcular()};
+caixa.appendChild(item)})})}
 </script></body></html>
