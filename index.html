@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#0b0f14">
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<scripit src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCB9sTbwI1t_7GzIyV7irrFqjX79goVpH4"></script>
-<script>window.camadaGoogle=function(m){function add(){L.gridLayer.googleMutant({type:'roadmap'}).addTo(m)}if(L.gridLayer.googleMutant)add();else{var s=document.createElement('script');s.src='https://unpkg.com/leaflet.gridlayer.googlemutant@latest/dist/Leaflet.GoogleMutant.js';s.onload=add;document.head.appendChild(s)}};</script><style>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCB9sTbwI1t_7GzIyV7irrFqjX79goVpH4"></script>
+<script src="https://unpkg.com/leaflet.gridlayer.googlemutant@0.14.1/dist/Leaflet.GoogleMutant.js"></script>
+  <script>window.camadaGoogle=function(m){function add(){L.gridLayer.googleMutant({type:'roadmap'}).addTo(m)}if(L.gridLayer.googleMutant)add();else{var s=document.createElement('script');s.src='https://unpkg.com/leaflet.gridlayer.googlemutant@latest/dist/Leaflet.GoogleMutant.js';s.onload=add;document.head.appendChild(s)}};</script><style>
 <style>
   *{box-sizing:border-box}body{font-family:Arial;margin:0 auto;max-width:560px;background:#eef1f4;color:#17202a}
 .topo{background:linear-gradient(135deg,#0b3d2e,#12a150);padding:12px;display:flex;gap:8px;align-items:center}
