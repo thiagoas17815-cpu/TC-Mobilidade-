@@ -1021,4 +1021,27 @@ res.slice(0,5).forEach(l=>{
 let comp=l.address_components.find(c=>c.types.includes('street_number'));
 mostrar(l.formatted_address,l.geometry.location.lat(),l.geometry.location.lng(),comp&&comp.long_name)})})
 }catch(e){peloOutroMapa()}}
-  </script></body></html>
+  </script><script>
+function buscarEndereco(texto,caixa,campo,guardar,campoNum){
+let numero=campoNum.value.trim()||numeroDigitado(texto);
+let rua=limparBusca(texto);
+if(rua.length<4){caixa.innerHTML='';return}
+caixa.innerHTML='<div>Buscando...</div>';
+let tentativas=[rua+(numero?', '+numero:''),rua];
+let i=0;
+function mostrar(nome,lat,lon,num){
+let item=document.createElement('div');item.textContent=nome;
+item.onclick=()=>{campoNum.value=num||numero;campo.value=nome;
+guardar({lat:lat,lon:lon});caixa.innerHTML='';talvezCalcular()};
+caixa.appendChild(item)}
+function tentar(){
+if(i>=tentativas.length){caixa.innerHTML='<div>Nada encontrado. Confere o nome da rua e a cidade.</div>';return}
+let busca=tentativas[i++];
+fetch('https://nominatim.openstreetmap.org/search?format=json&limit=8&countrycodes=br&addressdetails=1&viewbox=-38.95,-3.55,-38.15,-4.35&bounded=0&q='+encodeURIComponent(busca))
+.then(r=>r.json()).then(lista=>{
+if(!lista.length)return tentar();
+caixa.innerHTML='';
+lista.forEach(l=>mostrar(l.display_name,+l.lat,+l.lon,l.address&&l.address.house_number))})
+.catch(()=>tentar())}
+tentar()}
+</script></body></html>
