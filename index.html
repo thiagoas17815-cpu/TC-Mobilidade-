@@ -91,7 +91,8 @@ label{font-size:14px;font-weight:bold;color:#555}
 .docFoto{width:100%;max-height:200px;object-fit:cover;border-radius:10px;background:#ddd;display:none;margin-bottom:10px}
 </style></head><body>
 <script>function camadaGoogle(m){L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{maxZoom:21}).addTo(m);setTimeout(function(){m.invalidateSize()},300)}</script>
-<option value="passageiro">Sou passageiro</option><option value="motorista">Sou motorista</option><option value="ambos">Sou os dois</option></select>
+<div id="telaCadastro"><h2>👤 Meu perfil</h2><img id="fotoPreview"><input type="file" id="fotoInput" accept="image/*"><input id="cadNome" placeholder="Seu nome"><input id="cadTelefone" placeholder="Seu WhatsApp" type="tel"><select id="cadTipo" onchange="mostrarCampoSenha()">
+  <option value="passageiro">Sou passageiro</option><option value="motorista">Sou motorista</option><option value="ambos">Sou os dois</option></select>
 <div id="campoSenhaMotorista"><p><b>🔐 Dados de motorista</b></p>
 <input id="cadCpf" placeholder="Seu CPF (só números)" type="tel" inputmode="numeric">
 <select id="cadVeiculo"><option value="carro">🚗 Minha modalidade é carro</option><option value="moto">🏍️ Minha modalidade é moto</option></select>
