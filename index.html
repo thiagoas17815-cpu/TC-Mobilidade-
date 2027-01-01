@@ -380,7 +380,7 @@ function atualizarBotaoOnline(){let b=$('btnOnline');b.className=motoristaOnline
 b.textContent=motoristaOnline?'🟢 Online - recebendo corridas':'🔴 Offline - tocar pra ficar online';
 $('lista').style.display=motoristaOnline?'block':'none';$('vazio').style.display=motoristaOnline?'block':'none';
 $('tituloMotorista').textContent=modalidade()=='moto'?'Mototaxista 🏍️':'Motorista de carro 🚗';
-if(!motoristaOnline)$('vazio').textContent='Você está offline.'}
+$('vazio').textContent=motoristaOnline?'Nenhuma corrida de '+(modalidade()=='moto'?'🏍️ moto':'🚗 carro')+' no momento. Deixa essa tela aberta.':'Você está offline.'}
 function alternarOnline(){liberarSom();
 if(!motoristaOnline&&perfil&&perfil.cpf)return banco.ref('bloqueados/'+chaveMot(perfil.cpf)).once('value',f=>{
 if(f.val())return alert('🚫 Sua conta de motorista está bloqueada.');
