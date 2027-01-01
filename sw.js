@@ -1,6 +1,6 @@
-const CACHE = 'tc-v2';
+const CACHE = 'tc-v3';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './manifest.json', './IMG-20261231-WA0196.jpg', './IMG-20261231-WA0197.jpg'])));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './manifest.json', './IMG-20261231-WA0196.png', './IMG-20261231-WA0197.png'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
