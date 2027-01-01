@@ -4,7 +4,7 @@
 <title>TC Mobilidade</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{box-sizing:border-box}body{font-family:Arial;margin:0;background:#eef1f4;color:#17202a}
+*{box-sizing:border-box}body{font-family:Arial;margin:0 auto;max-width:560px;background:#eef1f4;color:#17202a}
 .topo{background:linear-gradient(135deg,#0b3d2e,#12a150);padding:12px;display:flex;gap:8px;align-items:center}
 .logo{background:#fff;color:#0b3d2e;font-weight:900;border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;flex:none}
 .topo button{flex:1;padding:12px 4px;font-size:14px;background:rgba(255,255,255,.18);margin:0}
@@ -12,35 +12,41 @@
 #bannerAviso{display:none;background:#f9ab00;color:#17202a;padding:12px 16px;font-weight:bold;text-align:center;font-size:16px}
 .caixa{background:#fff;padding:16px;border-radius:0 0 18px 18px}
 h1{font-size:24px;margin:0 0 4px;color:#0b3d2e}h2{font-size:18px;margin:18px 0 10px}
-input,select,textarea{width:100%;padding:12px;margin-bottom:10px;font-size:16px;border:1px solid #cfd8dc;border-radius:10px;background:#fff;font-family:Arial}
+input,select,textarea{width:100%;padding:14px;margin-bottom:10px;font-size:16px;border:1px solid #cfd8dc;border-radius:12px;background:#fff;font-family:Arial}
 .numero{background:#fff8e1;border-color:#f9ab00}
-button{width:100%;padding:14px;font-size:17px;background:#007bff;color:#fff;border:none;border-radius:10px;margin-bottom:10px;font-weight:bold}
+.linhaEndereco{display:flex;gap:8px}.linhaEndereco input:first-child{flex:1}
+.linhaEndereco .numero{width:118px;flex:none}
+button{width:100%;padding:14px;font-size:17px;background:#007bff;color:#fff;border:none;border-radius:12px;margin-bottom:10px;font-weight:bold}
 .aceitar{background:#12a150}.recusar{background:#dc3545}.azul{background:#007bff}button:disabled{background:#adb5bd}
 #btnSolicitar,#btnCancelar,#btnCompartilhar,#btnSOS{display:none}
-#btnSolicitar{background:#12a150}#btnCancelar,#btnSOS{background:#dc3545}
-#btnLocalizacao{background:#6f42c1}#btnCompartilhar{background:#25d366}
+#btnSolicitar{background:#12a150;font-size:19px;padding:17px;position:sticky;bottom:10px;z-index:500;box-shadow:0 4px 14px rgba(18,161,80,.4)}
+#btnCancelar,#btnSOS{background:#dc3545}
+#btnLocalizacao{background:#eef1f4;color:#17202a;font-size:15px;padding:12px}
+#btnCompartilhar{background:#25d366}
+.btnOpcoes{background:#eef1f4;color:#17202a;font-size:15px}
+#maisOpcoes{display:none;background:#f7f9fa;border-radius:12px;padding:12px 12px 2px;margin-bottom:10px}
 #disponibilidade{font-weight:bold;margin-bottom:2px}#climaInfo{font-size:14px;color:#555;margin-top:0}
-.categorias{display:flex;gap:10px;margin-bottom:12px}
-.categoria{flex:1;display:flex;flex-direction:column;gap:4px;border:2px solid #cfd8dc;border-radius:14px;padding:12px;cursor:pointer}
-.categoria .icone{font-size:32px}.categoria span{color:#555;font-size:12px}
+.categorias{display:flex;gap:8px;margin-bottom:12px}
+.categoria{flex:1;display:flex;flex-direction:column;gap:2px;border:2px solid #cfd8dc;border-radius:14px;padding:10px;cursor:pointer;text-align:center}
+.categoria .icone{font-size:30px}.categoria span{color:#555;font-size:11px}
 .categoria.selecionada{border-color:#12a150;background:#e8f7ee}
-.precoCat{font-size:17px!important;font-weight:bold;color:#12a150!important}
+.precoCat{font-size:16px!important;font-weight:bold;color:#12a150!important;min-height:20px}
 .linhaBotoes{display:flex;gap:8px}.linhaBotoes button{flex:1;font-size:14px;padding:11px;background:#eef1f4;color:#17202a}
 .rapidas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .rapidas button{width:auto;font-size:13px;padding:8px 12px;margin:0;background:#fff;color:#17202a;border:1px solid #cfd8dc;border-radius:20px}
-#resultado{font-size:18px;font-weight:bold;margin:12px 0}#detalhePreco{font-size:14px;color:#555}
+#resultado{font-size:18px;font-weight:bold;margin:12px 0 2px;text-align:center}#detalhePreco{font-size:13px;color:#555;text-align:center;margin-bottom:10px}
 #status{font-size:17px;font-weight:bold;color:#12a150;margin:12px 0;display:none}
 #aoVivoInfo{display:none;background:#e8f7ee;border-radius:10px;padding:10px;font-weight:bold;margin-bottom:12px}
-.sugestoes div{padding:10px;border:1px solid #eee;font-size:14px;background:#fff}
-#mapa{height:380px}.mapaCorrida{height:220px;border-radius:12px;margin:10px 0}
+.sugestoes div{padding:12px;border:1px solid #eee;font-size:14px;background:#fff}
+#mapa{height:320px}.mapaCorrida{height:200px;border-radius:12px;margin:10px 0}
 #telaMotorista,#telaAdmin{display:none;padding:16px}
 .corrida,.painel{background:#fff;padding:16px;border-radius:14px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
-.valor{font-size:20px;font-weight:bold}.ganho{color:#12a150;font-weight:bold}
+.valor{font-size:22px;font-weight:bold}.ganho{color:#12a150;font-weight:bold;font-size:17px}
 .espera{background:#fff8e1;border-radius:10px;padding:10px;font-weight:bold;text-align:center}
 a.botao{display:block;text-align:center;padding:14px;background:#17202a;color:#fff;border-radius:10px;text-decoration:none;margin-bottom:10px;font-weight:bold}
-#telaCadastro{display:none;position:fixed;inset:0;background:#fff;padding:20px;overflow-y:auto;z-index:9999}
+#telaCadastro{display:none;position:fixed;inset:0;background:#fff;padding:20px;overflow-y:auto;z-index:9999;max-width:560px;margin:0 auto}
 #fotoPreview{width:120px;height:120px;border-radius:50%;object-fit:cover;background:#ddd;display:block;margin:0 auto 14px}
-.fotoPessoa{width:60px;height:60px;border-radius:50%;object-fit:cover;background:#ddd;margin-right:10px}
+.fotoPessoa{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#ddd;margin-right:10px}
 .pessoa{display:flex;align-items:center;margin-bottom:10px}.nota{color:#f57c00;font-weight:bold}
 #cardMotorista,#pixBox,#reciboBox,#avaliacao{display:none;padding:14px;border-radius:12px;margin:12px 0}
 #cardMotorista{background:#e8f7ee}#pixBox{background:#e3f2fd;text-align:center}
@@ -55,14 +61,14 @@ a.botao{display:block;text-align:center;padding:14px;background:#17202a;color:#f
 .bolha small{display:block;color:#888;font-size:11px}
 .linhaChat{display:flex;gap:8px;clear:both}.linhaChat input{flex:1;margin:0}.linhaChat button{width:auto;margin:0;background:#12a150}
 #chatPassageiro{display:none}
-#btnOnline{background:#6c757d;font-size:19px}#btnOnline.ligado{background:#12a150}
+#btnOnline{background:#6c757d;font-size:19px;padding:17px}#btnOnline.ligado{background:#12a150}
 .itemHistorico{border-bottom:1px solid #eee;padding:10px 0;font-size:14px}
 .ganhos{display:flex;gap:10px;margin-bottom:10px}
 .ganhos div{flex:1;background:#e8f7ee;border-radius:12px;padding:12px;text-align:center;font-size:14px}
 .ganhos b{font-size:19px;display:block}
 .historicoBox{display:none}.btnHistorico{background:#eef1f4;color:#17202a}
 label{font-size:14px;font-weight:bold;color:#555}
-.check{display:flex;align-items:center;gap:10px;background:#eef1f4;border-radius:10px;padding:12px;margin-bottom:10px;font-weight:bold}
+.check{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;font-weight:bold}
 .check input{width:auto;margin:0;transform:scale(1.4)}
 #boxParada{display:none;background:#fff8e1;border:1px dashed #f9ab00;border-radius:12px;padding:12px 12px 2px;margin-bottom:10px}
 .saldoBox{background:#0b3d2e;color:#fff;border-radius:14px;padding:16px;text-align:center;margin-bottom:12px}
@@ -106,30 +112,35 @@ label{font-size:14px;font-weight:bold;color:#555}
 <div id="bannerAviso"></div>
 
 <div id="telaPassageiro"><div class="caixa">
-<h1>TC Mobilidade</h1><p id="disponibilidade">Verificando motoristas...</p><p id="climaInfo"></p>
+<h1>Pra onde você vai?</h1><p id="disponibilidade">Verificando motoristas...</p><p id="climaInfo"></p>
 <div class="categorias">
-<div class="categoria" id="catMoto" onclick="selecionarCategoria('Moto')"><div class="icone">🏍️</div><b>Moto</b><span>Mais barato e rápido</span><span class="precoCat" id="precoMoto"></span></div>
-<div class="categoria selecionada" id="catEconomico" onclick="selecionarCategoria('Carro Econômico')"><div class="icone">🚗</div><b>Econômico</b><span>Carro pelo menor preço</span><span class="precoCat" id="precoEconomico"></span></div>
-<div class="categoria" id="catConforto" onclick="selecionarCategoria('Carro Conforto')"><div class="icone">🚙</div><b>Conforto</b><span>Mais espaçoso • +30%</span><span class="precoCat" id="precoConforto"></span></div></div>
+<div class="categoria" id="catMoto" onclick="selecionarCategoria('Moto')"><div class="icone">🏍️</div><b>Moto</b><span class="precoCat" id="precoMoto"></span></div>
+<div class="categoria selecionada" id="catEconomico" onclick="selecionarCategoria('Carro Econômico')"><div class="icone">🚗</div><b>Econômico</b><span class="precoCat" id="precoEconomico"></span></div>
+<div class="categoria" id="catConforto" onclick="selecionarCategoria('Carro Conforto')"><div class="icone">🚙</div><b>Conforto</b><span class="precoCat" id="precoConforto"></span></div></div>
+<button id="btnLocalizacao" onclick="minhaLocalizacao()">📍 Usar minha localização</button>
+<div class="linhaEndereco"><input id="origem" placeholder="🔵 De onde você sai?">
+<input id="numeroOrigem" class="numero" placeholder="Nº"></div>
+<div id="sugOrigem" class="sugestoes"></div>
+<div class="linhaEndereco"><input id="destino" placeholder="🔴 Pra onde você vai?">
+<input id="numeroDestino" class="numero" placeholder="Nº"></div>
+<div id="sugDestino" class="sugestoes"></div>
+<div class="linhaBotoes"><button onclick="usarSalvo('casa')">🏠 Casa</button><button onclick="usarSalvo('trabalho')">💼 Trabalho</button></div>
+<select id="pagamento" onchange="$('trocoPara').style.display=this.value=='dinheiro'?'block':'none'">
+<option value="pix">💸 Pix adiantado</option><option value="dinheiro">💵 Dinheiro</option></select>
+<input id="trocoPara" placeholder="Troco pra quanto? (ex: 50)" type="number" style="display:none">
+<button class="btnOpcoes" id="btnMaisOpcoes" onclick="alternarOpcoes()">⚙️ Mais opções</button>
+<div id="maisOpcoes">
 <select id="servico" onchange="mostrarServico()">
 <option value="passageiro">🧍 Vou junto (passageiro)</option><option value="encomenda">📦 Só entrega (encomenda)</option></select>
 <input id="descricaoEncomenda" placeholder="O que vai entregar?" style="display:none">
+<label class="check"><input type="checkbox" id="querParada" onchange="mostrarParada()"> 🟡 Adicionar uma parada</label>
+<div id="boxParada"><div class="linhaEndereco"><input id="parada" placeholder="Rua da parada">
+<input id="numeroParada" class="numero" placeholder="Nº"></div><div id="sugParada" class="sugestoes"></div></div>
 <label class="check"><input type="checkbox" id="filtroAr"> ❄️ Só motorista com ar-condicionado</label>
-<label class="check"><input type="checkbox" id="modoSilencioso"> 🤫 Modo silencioso (não quero conversar)</label>
-<button id="btnLocalizacao" onclick="minhaLocalizacao()">📍 Usar minha localização (embarque)</button>
-<input id="origem" placeholder="Rua do embarque (sem o número)"><div id="sugOrigem" class="sugestoes"></div>
-<input id="numeroOrigem" class="numero" placeholder="🏠 Número e complemento do embarque">
-<label class="check"><input type="checkbox" id="querParada" onchange="mostrarParada()"> 🟡 Quero adicionar uma parada</label>
-<div id="boxParada"><input id="parada" placeholder="Rua da parada (sem o número)"><div id="sugParada" class="sugestoes"></div>
-<input id="numeroParada" class="numero" placeholder="🏠 Número e complemento da parada"></div>
-<input id="destino" placeholder="Rua do destino (sem o número)"><div id="sugDestino" class="sugestoes"></div>
-<input id="numeroDestino" class="numero" placeholder="🏠 Número e complemento do destino">
-<div class="linhaBotoes"><button onclick="usarSalvo('casa')">🏠 Casa</button><button onclick="usarSalvo('trabalho')">💼 Trabalho</button></div>
+<label class="check"><input type="checkbox" id="modoSilencioso"> 🤫 Modo silencioso</label>
+<label>📅 Agendar pra depois</label><input id="agendamento" type="datetime-local">
 <div class="linhaBotoes"><button onclick="salvarEndereco('casa')">Salvar destino como Casa</button><button onclick="salvarEndereco('trabalho')">Salvar como Trabalho</button></div>
-<select id="pagamento" onchange="$('trocoPara').style.display=this.value=='dinheiro'?'block':'none'">
-<option value="pix">💸 Pix adiantado (paga antes)</option><option value="dinheiro">💵 Dinheiro (paga pro motorista)</option></select>
-<input id="trocoPara" placeholder="Troco pra quanto? (ex: 50)" type="number" style="display:none">
-<label>📅 Agendar pra depois (opcional)</label><input id="agendamento" type="datetime-local">
+</div>
 <div id="resultado"></div><div id="detalhePreco"></div>
 <button id="btnSolicitar" onclick="solicitar()">Solicitar</button>
 <div id="status"></div><div id="aoVivoInfo"></div><div id="cardMotorista"></div>
@@ -147,28 +158,30 @@ label{font-size:14px;font-weight:bold;color:#555}
 <div id="avaliacao"><p><b>Avalie o motorista</b></p><div class="estrelas" id="estrelasPassageiro"></div>
 <button class="aceitar" onclick="enviarNota()">Enviar avaliação</button></div>
 <button id="btnCancelar" onclick="cancelar()">Cancelar corrida</button>
-<button class="btnHistorico" onclick="alternarHist('boxHistP',this)">🧾 Ver meu histórico</button>
+<button class="btnHistorico" onclick="alternarHist('boxHistP',this)">🧾 Minhas corridas</button>
 <div class="historicoBox" id="boxHistP"><div id="historicoPassageiro"></div></div>
 </div><div id="mapa"></div></div>
 
 <div id="telaMotorista"><h1 id="tituloMotorista">Motorista 🚗</h1>
 <button id="btnOnline" onclick="alternarOnline()"></button>
-<p id="vazio"></p><div id="lista"></div>
-<div class="painel">
 <div id="boxBonus"><b id="tituloBonus">🎁 Bônus TC</b>
 <div class="barraMeta"><div id="barraBonus"></div></div><p id="textoBonus" style="margin:0"></p></div>
-<h2 style="margin-top:0">🎯 Minha meta de hoje</h2>
-<input id="metaDia" type="number" placeholder="Ex: 200">
-<button class="aceitar" onclick="salvarMeta()">Salvar meta</button>
-<div class="barraMeta"><div id="barraMeta"></div></div><p id="textoMeta">Coloca tua meta pra acompanhar.</p>
-<h2>🔥 Bairros chamando mais</h2><div id="mapaCalor"></div>
-<h2>👛 Minha carteira TC</h2>
+<p id="vazio"></p><div id="lista"></div>
+<button class="btnOpcoes" onclick="alternarHist('boxPainelMotorista',this)">👛 Carteira, meta e ganhos</button>
+<div class="historicoBox" id="boxPainelMotorista"><div class="painel">
+<h2 style="margin-top:0">👛 Minha carteira TC</h2>
 <div class="saldoBox" id="saldoBox">Saldo disponível<b id="saldoCarteira">R$ 0,00</b><small id="saldoAviso"></small></div>
 <button class="aceitar" onclick="solicitarSaque()">💸 Solicitar saque (taxa de R$ 3,00)</button>
 <h2>💰 Meus ganhos (já sem os 20%)</h2>
 <div class="ganhos"><div>Hoje<b id="ganhoHoje">R$ 0,00</b></div><div>Semana<b id="ganhoSemana">R$ 0,00</b></div></div>
-<button class="btnHistorico" onclick="alternarHist('boxHistM',this)">🧾 Ver corridas feitas</button>
-<div class="historicoBox" id="boxHistM"><div id="historicoMotorista"></div></div></div></div>
+<h2>🎯 Minha meta de hoje</h2>
+<input id="metaDia" type="number" placeholder="Ex: 200">
+<button class="aceitar" onclick="salvarMeta()">Salvar meta</button>
+<div class="barraMeta"><div id="barraMeta"></div></div><p id="textoMeta">Coloca tua meta pra acompanhar.</p>
+<h2>🔥 Bairros chamando mais</h2><div id="mapaCalor"></div>
+<button class="btnHistorico" onclick="alternarHist('boxHistM',this)">🧾 Corridas feitas</button>
+<div class="historicoBox" id="boxHistM"><div id="historicoMotorista"></div></div>
+</div></div></div>
 
 <div id="telaAdmin"><h1>📊 Painel TC</h1>
 <div class="painel"><h2 style="margin-top:0">📣 Aviso pra todo mundo</h2>
@@ -229,6 +242,9 @@ let proteger=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/
 let modalidade=()=>(perfil&&perfil.veiculo=='moto')?'moto':'carro';
 let compativel=c=>c.categoria=='Moto'?modalidade()=='moto':modalidade()=='carro';
 let textoNota=n=>'<span class="nota">⭐ '+(n?Number(n).toFixed(1):'Novo')+'</span>';
+function alternarOpcoes(){let caixa=$('maisOpcoes'),aberto=caixa.style.display=='block';
+caixa.style.display=aberto?'none':'block';
+$('btnMaisOpcoes').textContent=aberto?'⚙️ Mais opções':'⚙️ Fechar opções'}
 function cpfValido(cpf){cpf=soNum(cpf);if(cpf.length!=11||/^(\d)\1+$/.test(cpf))return false;
 for(let t=9;t<11;t++){let s=0;for(let i=0;i<t;i++)s+=+cpf[i]*(t+1-i);let d=(s*10)%11;if(d==10)d=0;if(d!=+cpf[t])return false}return true}
 function minhaNota(pronto){banco.ref('corridas').once('value',f=>{let s=0,q=0;
@@ -492,12 +508,12 @@ navigator.geolocation.getCurrentPosition(p=>{let lat=p.coords.latitude,lon=p.coo
 pontoOrigem={lat,lon};if(mOrigem)meuMapa.removeLayer(mOrigem);
 mOrigem=L.marker([lat,lon],{icon:pinoAzul}).addTo(meuMapa);meuMapa.setView([lat,lon],16);
 $('origem').value='Minha localização atual';talvezCalcular();
-$('btnLocalizacao').textContent='📍 Usar minha localização (embarque)';
+$('btnLocalizacao').textContent='📍 Usar minha localização';
 fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat='+lat+'&lon='+lon)
 .then(r=>r.json()).then(d=>{if(d.display_name)$('origem').value=d.display_name;
 if(d.address&&d.address.house_number)$('numeroOrigem').value=d.address.house_number}).catch(()=>{})},
 ()=>{alert('Não consegui pegar localização. Permite o acesso e tenta de novo.');
-$('btnLocalizacao').textContent='📍 Usar minha localização (embarque)'},{enableHighAccuracy:true,timeout:15000})}
+$('btnLocalizacao').textContent='📍 Usar minha localização'},{enableHighAccuracy:true,timeout:15000})}
 function numeroDigitado(t){let a=t.match(/,\s*(\d{1,6}[A-Za-z]?)\b/)||t.match(/\s(\d{1,6}[A-Za-z]?)\s*$/);return a?a[1]:''}
 function limparBusca(t){return t.replace(/,\s*\d{1,6}[A-Za-z]?\b/,'').replace(/\s\d{1,6}[A-Za-z]?\s*$/,'').trim()}
 function buscarEndereco(texto,caixa,campo,guardar,campoNum){let busca=limparBusca(texto);
@@ -529,7 +545,7 @@ let s=JSON.parse(localStorage.enderecosSalvos||'{}');
 s[tipo]={texto:campoDestino.value,numero:numDestino.value,lat:pontoDestino.lat,lon:pontoDestino.lon};
 localStorage.enderecosSalvos=JSON.stringify(s);alert((tipo=='casa'?'🏠 Casa':'💼 Trabalho')+' salvo com número!')}
 function usarSalvo(tipo){let s=JSON.parse(localStorage.enderecosSalvos||'{}')[tipo];
-if(!s)return alert('Ainda não tem endereço salvo.');
+if(!s)return alert('Ainda não tem endereço salvo. Escolhe o destino e salva em ⚙️ Mais opções.');
 campoDestino.value=s.texto;numDestino.value=s.numero||'';pontoDestino={lat:s.lat,lon:s.lon};
 meuMapa.setView([s.lat,s.lon],15);talvezCalcular()}
 let emFortaleza=p=>p.lat>-3.90&&p.lat<-3.65&&p.lon>-38.65&&p.lon<-38.40;
@@ -862,22 +878,21 @@ let emAndamento=['aceita','chegou','em_viagem'].includes(c.status);
 let nomesStatus={agendada:'📅 Agendada',procurando:'Procurando motorista',aceita:'A caminho do passageiro',
 chegou:'Chegou no embarque',em_viagem:'Em viagem pro destino'};
 let h='<div class="pessoa"><img class="fotoPessoa" src="'+(c.foto||'')+'"><div><b>'+proteger(c.nome)+'</b><br>Passageiro '+textoNota(c.notaMediaPassageiro)+'</div></div>';
-h+='<p><b>Categoria:</b> '+(c.categoria=='Moto'?'🏍️':'🚗')+' '+(c.categoria||'Carro')+'</p>';
+h+='<p class="valor">'+dinheiro(c.valor)+' <small style="font-size:14px;color:#555">'+c.km+' km'+(c.minutos?' • '+c.minutos+' min':'')+' • '+(c.categoria=='Moto'?'🏍️':'🚗')+' '+(c.categoria||'Carro')+'</small></p>';
+h+='<p class="ganho">Você recebe: '+dinheiro(ganhoDa(c))+'</p>';
+h+='<p>🔵 '+proteger(c.origem)+'</p>';
+if(c.parada)h+='<p>🟡 Parada: '+proteger(c.parada)+'</p>';
+h+='<p>🔴 '+proteger(c.destino)+'</p>';
 if(c.servico=='encomenda')h+='<p><b>📦 Entrega:</b> '+proteger(c.descricaoEncomenda||'encomenda')+'</p>';
 if(c.filtroAr)h+='<p><b>❄️ Pediu ar-condicionado</b></p>';
-if(c.silencioso)h+='<p><b>🤫 Modo silencioso: passageiro não quer conversar</b></p>';
-h+=c.pagamento=='dinheiro'?'<p><b>💵 Dinheiro</b>'+(Number(c.trocoPara||0)>Number(c.valor)?' • troco de '+dinheiro(c.trocoPara-c.valor):'')+
-'<br><small>Você recebe o total e os 20% saem da tua carteira</small></p>'
-:'<p><b>💸 Pix adiantado, já pago</b><br><small>Teus 80% caem na carteira ao finalizar</small></p>';
+if(c.silencioso)h+='<p><b>🤫 Modo silencioso</b></p>';
+h+=c.pagamento=='dinheiro'?'<p><b>💵 Dinheiro</b>'+(Number(c.trocoPara||0)>Number(c.valor)?' • troco de '+dinheiro(c.trocoPara-c.valor):'')+'</p>'
+:'<p><b>💸 Pix já pago</b></p>';
 if(c.status=='agendada')h+='<p><b>📅 Agendada pra:</b> '+new Date(c.horaAgendada).toLocaleString('pt-BR')+'</p>';
-h+='<p><b>Embarque:</b> '+proteger(c.origem)+'</p>';
-if(c.parada)h+='<p><b>🟡 Parada:</b> '+proteger(c.parada)+'</p>';
-h+='<p><b>Destino:</b> '+proteger(c.destino)+'</p><div id="mapa-'+id+'" class="mapaCorrida"></div>';
-h+='<p class="valor">'+c.km+' km'+(c.minutos?' • '+c.minutos+' min':'')+' - '+dinheiro(c.valor)+'</p>';
-h+='<p class="ganho">Você recebe: '+dinheiro(ganhoDa(c))+' <small style="color:#666">(app fica com '+dinheiro(c.valor*.2)+')</small></p>';
+h+='<div id="mapa-'+id+'" class="mapaCorrida"></div>';
 h+='<p><b>Status:</b> '+(nomesStatus[c.status]||c.status)+'</p>';
-if(c.status=='procurando')h+='<button class="aceitar" onclick="mudarStatus(\''+id+'\',\'aceita\')">Aceitar corrida</button>'+
-'<button class="recusar" onclick="mudarStatus(\''+id+'\',\'recusada\')">Recusar</button>';
+if(c.status=='procurando')h+='<div class="linhaBotoes"><button class="aceitar" style="color:#fff;font-size:17px;padding:15px" onclick="mudarStatus(\''+id+'\',\'aceita\')">Aceitar</button>'+
+'<button class="recusar" style="color:#fff;font-size:17px;padding:15px" onclick="mudarStatus(\''+id+'\',\'recusada\')">Recusar</button></div>';
 if(emAndamento)h+='<button class="recusar" onclick="acionarSOSMotorista(\''+id+'\')">🆘 SOS - pedir ajuda</button>'+
 '<div class="chat"><p><b>💬 Conversa com o passageiro</b></p><div id="chat-'+id+'" class="mensagens"></div>'+
 '<div class="rapidas"><button onclick="rapidaM(\''+id+'\',\'Cheguei 📍\')">Cheguei</button>'+
