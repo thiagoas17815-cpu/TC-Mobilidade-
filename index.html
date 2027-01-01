@@ -6,8 +6,10 @@
 <meta name="theme-color" content="#0b0f14">
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://maps.googleapis.com/maps/api/js?key=COLA_SUA_CHAVE_AQUI"></script>
+<script>window.camadaGoogle=function(m){function add(){L.gridLayer.googleMutant({type:'roadmap'}).addTo(m)}if(L.gridLayer.googleMutant)add();else{var s=document.createElement('script');s.src='https://unpkg.com/leaflet.gridlayer.googlemutant@latest/dist/Leaflet.GoogleMutant.js';s.onload=add;document.head.appendChild(s)}};</script><style>
 <style>
-*{box-sizing:border-box}body{font-family:Arial;margin:0 auto;max-width:560px;background:#eef1f4;color:#17202a}
+  *{box-sizing:border-box}body{font-family:Arial;margin:0 auto;max-width:560px;background:#eef1f4;color:#17202a}
 .topo{background:linear-gradient(135deg,#0b3d2e,#12a150);padding:12px;display:flex;gap:8px;align-items:center}
 .logo{background:#fff;color:#0b3d2e;font-weight:900;border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;flex:none}
 .topo button{flex:1;padding:12px 4px;font-size:14px;background:rgba(255,255,255,.18);margin:0}
@@ -426,7 +428,8 @@ let btn=$(el.dataset.botao);
 if(resta>0){el.textContent='⏱️ Esperando passageiro: '+Math.floor(resta/60)+':'+String(resta%60).padStart(2,'0');if(btn)btn.disabled=true}
 else{el.textContent='⏱️ Tempo de espera acabou. Pode cancelar.';if(btn)btn.disabled=false}})},1000);
 let meuMapa=L.map('mapa').setView([-3.97,-38.52],12);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(meuMapa);
+camadaGoogle(meuMapa);
+  //L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(meuMapa);
 setTimeout(()=>meuMapa.invalidateSize(),500);
 function pino(cor){return L.divIcon({className:'',iconSize:[38,38],iconAnchor:[19,36],
 html:'<svg width="38" height="38" viewBox="0 0 24 24"><path fill="'+cor+'" stroke="#fff" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>'})}
@@ -790,7 +793,8 @@ function rapidaM(id,t){banco.ref('corridas/'+id+'/mensagens').push({de:'motorist
 let rotasCache={};
 function desenharMapaCorrida(c,id){let el=$('mapa-'+id);if(!el||!c.origemLat)return;
 let mapa=L.map(el,{zoomControl:false,attributionControl:false});
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapa);
+camadaGoogle(mapa);
+      // L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapa);
 L.marker([c.origemLat,c.origemLon],{icon:pinoAzul}).addTo(mapa);
 if(c.paradaLat)L.marker([c.paradaLat,c.paradaLon],{icon:pinoAmarelo}).addTo(mapa);
 L.marker([c.destinoLat,c.destinoLon],{icon:pinoVermelho}).addTo(mapa);
