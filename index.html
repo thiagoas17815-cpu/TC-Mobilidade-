@@ -9,7 +9,8 @@
 <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCB9sTbwI1t_7GzIyV7irrFqjX79goVpH4"></script>
 <script src="https://unpkg.com/leaflet.gridlayer.googlemutant@0.14.1/dist/Leaflet.GoogleMutant.js"></script>
   <script>window.camadaGoogle=function(m){function add(){L.gridLayer.googleMutant({type:'roadmap'}).addTo(m)}if(L.gridLayer.googleMutant)add();else{var s=document.createElement('script');s.src='https://unpkg.com/leaflet.gridlayer.googlemutant@latest/dist/Leaflet.GoogleMutant.js';s.onload=add;document.head.appendChild(s)}};</script><style>
-<style>
+<script>window.camadaGoogle=function(m){function add(){try{L.gridLayer.googleMutant({type:'hybrid',maxZoom:21}).addTo(m)}catch(e){}}if(L.gridLayer&&L.gridLayer.googleMutant){add()}else{var s=document.createElement('script');s.src='https://unpkg.com/leaflet.gridlayer.googlemutant@0.14.1/dist/Leaflet.GoogleMutant.js';s.onload=add;document.head.appendChild(s)}};</script>
+    <style>
   *{box-sizing:border-box}body{font-family:Arial;margin:0 auto;max-width:560px;background:#eef1f4;color:#17202a}
 .topo{background:linear-gradient(135deg,#0b3d2e,#12a150);padding:12px;display:flex;gap:8px;align-items:center}
 .logo{background:#fff;color:#0b3d2e;font-weight:900;border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;flex:none}
