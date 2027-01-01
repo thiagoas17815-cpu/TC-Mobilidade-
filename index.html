@@ -970,4 +970,24 @@ numDestino.addEventListener('change',()=>{if(campoDestino.value.length>3)
 buscarEndereco(campoDestino.value,$('sugDestino'),campoDestino,p=>pontoDestino=p,numDestino)});
 numParada.addEventListener('change',()=>{if(campoParada.value.length>3)
 buscarEndereco(campoParada.value,$('sugParada'),campoParada,p=>pontoParada=p,numParada)});
+  </script><script>
+function buscarEndereco(texto,caixa,campo,guardar,campoNum){
+let numero=campoNum.value.trim()||numeroDigitado(texto);
+let busca=limparBusca(texto)+(numero?', '+numero:'');
+if(busca.length<4){caixa.innerHTML='';return}
+if(!/itaitinga|fortaleza|eusébio|eusebio|pacatuba|maracanaú|maracanau|horizonte|cascavel/i.test(busca))busca+=', Itaitinga, CE';
+caixa.innerHTML='<div>Buscando...</div>';
+new google.maps.Geocoder().geocode({address:busca,componentRestrictions:{country:'BR'},bounds:new google.maps.LatLngBounds({lat:-4.20,lng:-38.80},{lat:-3.50,lng:-38.20})},(res,status)=>{
+caixa.innerHTML='';
+if(status!='OK'||!res.length){caixa.innerHTML='<div>Google não achou ('+status+'). Confere rua, número e cidade.</div>';return}
+res.slice(0,5).forEach(lugar=>{
+let item=document.createElement('div');
+item.textContent=lugar.formatted_address;
+item.onclick=()=>{
+let comp=lugar.address_components.find(c=>c.types.includes('street_number'));
+if(comp)campoNum.value=comp.long_name;else if(numero)campoNum.value=numero;
+campo.value=lugar.formatted_address;
+guardar({lat:lugar.geometry.location.lat(),lon:lugar.geometry.location.lng()});
+caixa.innerHTML='';talvezCalcular()};
+caixa.appendChild(item)})})}
   </script></body></html>
