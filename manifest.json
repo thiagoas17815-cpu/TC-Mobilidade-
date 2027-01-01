@@ -11,15 +11,15 @@
   "theme_color": "#0b0f14",
   "icons": [
     {
-      "src": "IMG-20261231-WA0196.jpg",
+      "src": "IMG-20261231-WA0196.png",
       "sizes": "any",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "IMG-20261231-WA0197.jpg",
+      "src": "IMG-20261231-WA0197.png",
       "sizes": "any",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
