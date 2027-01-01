@@ -925,4 +925,47 @@ $('vazio').textContent='Nenhuma corrida de '+(modalidade()=='moto'?'🏍️ moto
 atualizarBotaoOnline();
 if(idAcompanhar){$('status').textContent='🛡️ Acompanhando viagem ao vivo...';$('status').style.display='block';
 escutarCorrida(banco.ref('corridas/'+idAcompanhar))}
-</script></body></html>
+</script><script>
+let modoAjuste='';
+let barra=document.createElement('div');
+barra.innerHTML='<div style="display:flex;gap:8px;padding:10px;background:#fff">'
++'<button style="flex:1;background:#1a73e8" onclick="ajustarNoMapa(\'origem\')">🔵 Ajustar embarque no mapa</button>'
++'<button style="flex:1;background:#ea4335" onclick="ajustarNoMapa(\'destino\')">🔴 Ajustar destino no mapa</button></div>'
++'<p id="avisoAjuste" style="display:none;background:#fff8e1;margin:0;padding:10px;text-align:center;font-weight:bold"></p>';
+$('mapa').before(barra);
+function ajustarNoMapa(qual){modoAjuste=qual;let a=$('avisoAjuste');
+a.style.display='block';
+a.textContent='👆 Agora toca no mapa bem no lugar certo '+(qual=='origem'?'do embarque':'do destino');
+$('mapa').scrollIntoView({behavior:'smooth'})}
+meuMapa.on('click',e=>{if(!modoAjuste)return;
+let ponto={lat:e.latlng.lat,lon:e.latlng.lng};
+if(modoAjuste=='origem')pontoOrigem=ponto;else pontoDestino=ponto;
+modoAjuste='';$('avisoAjuste').textContent='✅ Ponto ajustado! Recalculando...';
+talvezCalcular()});
+function buscarEndereco(texto,caixa,campo,guardar,campoNum){
+let partes=texto.split(',').map(p=>p.trim()).filter(Boolean);
+let rua=limparBusca(partes[0]||texto);
+let numero=campoNum.value.trim()||numeroDigitado(texto);
+let resto=partes.slice(1,5).join(', ');
+let busca=rua+(numero?', '+numero:'')+(resto?', '+resto:'');
+if(rua.length<4){caixa.innerHTML='';return}
+caixa.innerHTML='<div>Buscando...</div>';
+fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&addressdetails=1&viewbox=-38.80,-3.50,-38.20,-4.20&bounded=0&q='+encodeURIComponent(busca))
+.then(r=>r.json()).then(lista=>{caixa.innerHTML='';
+if(!lista.length){caixa.innerHTML='<div>Nada encontrado. Confere a rua e a cidade.</div>';return}
+lista.forEach(lugar=>{let item=document.createElement('div');
+item.textContent=lugar.display_name;
+item.onclick=()=>{let num=numero;
+if(lugar.address&&lugar.address.house_number)num=lugar.address.house_number;
+if(num)campoNum.value=num;
+campo.value=lugar.display_name;
+guardar({lat:+lugar.lat,lon:+lugar.lon});caixa.innerHTML='';
+talvezCalcular()};caixa.appendChild(item)})})
+.catch(()=>caixa.innerHTML='<div>Busca falhou, tenta de novo</div>')}
+numOrigem.addEventListener('change',()=>{if(campoOrigem.value.length>3)
+buscarEndereco(campoOrigem.value,$('sugOrigem'),campoOrigem,p=>pontoOrigem=p,numOrigem)});
+numDestino.addEventListener('change',()=>{if(campoDestino.value.length>3)
+buscarEndereco(campoDestino.value,$('sugDestino'),campoDestino,p=>pontoDestino=p,numDestino)});
+numParada.addEventListener('change',()=>{if(campoParada.value.length>3)
+buscarEndereco(campoParada.value,$('sugParada'),campoParada,p=>pontoParada=p,numParada)});
+  </script></body></html>
